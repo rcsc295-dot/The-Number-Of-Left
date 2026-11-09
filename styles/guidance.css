@@ -43,11 +43,36 @@
     left: 38px;
     bottom: 28px;
     z-index: 4;
-    width: min(360px, calc(100vw - 44px));
-    padding: 17px 38px 17px 18px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: min(420px, calc(100vw - 44px));
+    padding: 10px 32px 10px 12px;
     background: #f1eddf;
     border: 1px solid #31524745;
     box-shadow: 0 6px 24px #233e3510;
+}
+.keeper {
+    width: 76px;
+    height: 100px;
+    flex: 0 0 auto;
+}
+.keeper-message {
+    min-width: 0;
+}
+.keeper-name {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--soft);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+}
+.title-objective {
+    margin: -20px 0 30px;
+    color: var(--soft);
+    font:
+        18px/1.5 Georgia,
+        serif;
 }
 #context-text {
     margin: 0;

@@ -173,7 +173,10 @@
                 ? ''
                 : 'The Number Left';
             this.ui['context-hint'].hidden =
-                !this.playing || !this.world?.hints.current;
+                this.scene !== 'world' ||
+                this.frozen ||
+                !!this.panel ||
+                !NL.contextHintVisible(this.world);
             this.ui['nearby-controls'].hidden = true;
             this.ui['information-panel'].hidden = this.scene !== 'world';
             this.ui['title-screen'].inert =
@@ -279,7 +282,11 @@
                     NL.familyWarningOpacity(w);
             }
             const h = w?.hints;
-            const showHint = this.playing && h?.current;
+            const showHint =
+                this.scene === 'world' &&
+                !this.frozen &&
+                (!this.panel || this.panel === 'control') &&
+                NL.contextHintVisible(w);
             this.ui['context-hint'].hidden = !showHint;
             if (showHint) {
                 const message = NL.CONTEXT_HINTS[h.current];

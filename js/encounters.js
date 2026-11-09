@@ -40,10 +40,8 @@
             direction: action,
             time: config.METER_PULSE_SECONDS
         };
-        NL.queueContextHint(world, action);
-        if (world.hints.seen.has('take') && world.hints.seen.has('give')) {
-            NL.queueContextHint(world, 'transfer');
-        }
+        if (data.kind === 'person' && !NL.isBloodRelative(data))
+            NL.queueContextHint(world, action);
         if (data.id === 'letter-F') {
             NL.queueContextHint(world, 'unusual');
         }
@@ -181,10 +179,13 @@
     }
 
     function giveEncounter(world, character) {
-        if (
-            !canInteract(world, character, 'give') ||
-            world.player.heldEncounters <= 0
-        ) {
+        if (!canInteract(world, character, 'give')) return false;
+        if (world.player.heldEncounters <= 0) {
+            if (
+                character.data.kind === 'person' &&
+                !NL.isBloodRelative(character.data)
+            )
+                NL.queueContextHint(world, 'empty');
             return false;
         }
         const data = character.data;
@@ -229,7 +230,16 @@
                     'They have found a place to wait for you.',
                     55
                 );
-            } else NL.queueContextHint(world, 'friend');
+            } else {
+                data.friendSince = world.socialClock.time;
+                if (!world.socialClock.firstFriend) {
+                    world.socialClock.firstFriend = data.id;
+                    world.socialClock.firstConsequenceAt =
+                        world.socialClock.time +
+                        world.c.SOCIAL.FIRST_EVENT_DELAY;
+                }
+                NL.queueContextHint(world, 'friend');
+            }
         }
         world.family.checkUnlocks();
         return true;

@@ -11,6 +11,8 @@
             lastType: null,
             lastCharacter: null,
             lastCharacterAt: -Infinity,
+            firstFriend: null,
+            firstConsequenceAt: null,
             evaluations: 0,
             reunionChecks: 0
         };
@@ -39,6 +41,19 @@
         )
             return;
         if (clock.time < clock.nextAllowedAt) return;
+        // Give the first friendship a little breathing room, then a real existing choice.
+        if (clock.firstConsequenceAt !== null) {
+            if (clock.time < clock.firstConsequenceAt) return;
+            const friend = world.population.find(
+                (d) => d.id === clock.firstFriend
+            );
+            if (friend.permanentlyGone || friend.lifeStatus === 'closed')
+                clock.firstConsequenceAt = null;
+            else if (NL.startFriendshipEvent(world, 'growth', friend.id)) {
+                clock.nextEvent = clock.time + world.c.SOCIAL.EVENT_INTERVAL;
+                return;
+            }
+        }
         if (clock.time >= clock.nextReunion) {
             clock.nextReunion = clock.time + world.c.SOCIAL.REUNION_INTERVAL;
             clock.reunionChecks++;

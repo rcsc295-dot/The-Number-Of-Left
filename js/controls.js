@@ -66,6 +66,7 @@
                 if (this.world) {
                     this.world.hints.current = null;
                     this.world.hints.time = 0;
+                    this.world.hints.gap = 2.5;
                 }
                 this.canvas.focus();
             };

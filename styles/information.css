@@ -5,7 +5,7 @@
     top: var(--tv-top);
     left: 50%;
     transform: translateX(-50%);
-    width: min(480px, 47vw);
+    width: min(550px, 52vw);
     padding: 7px;
     border: 5px solid #737a76;
     border-radius: 13px;
@@ -17,7 +17,7 @@
     z-index: 3;
 }
 #tv-screen {
-    height: clamp(190px, 23.6vh, 232px);
+    height: clamp(210px, 25vh, 260px);
     max-height: calc(var(--world-top, 45vh) - var(--tv-top) - 56px);
     display: flex;
     flex-direction: column;
@@ -123,7 +123,7 @@
 #information-text {
     margin: 0;
     font:
-        13px/1.6 Arial,
+        14px/1.6 Arial,
         sans-serif;
     max-width: 65ch;
     min-height: 0;
@@ -166,7 +166,7 @@
 }
 @media (max-width: 800px) {
     #information-panel {
-        width: min(480px, calc(100vw - 36px));
+        width: min(550px, calc(100vw - 36px));
         --tv-top: 96px;
         padding: 7px;
         border-width: 5px;

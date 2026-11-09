@@ -111,8 +111,8 @@
                 ]
             };
         return {
-            title: 'The people who remain',
-            text: 'Move closer to someone. A meeting can be taken, or given back.'
+            title: 'Keep someone in your world',
+            text: 'Each number is a meeting left. Take with J, give with K. Help a stranger reach 5 to begin a friendship.'
         };
     }
     function renderInformationPanel(game) {

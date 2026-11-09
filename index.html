@@ -63,6 +63,7 @@
         <section id="title-screen" class="overlay" aria-labelledby="title">
             <div class="title-card">
                 <h1 id="title">THE NUMBER LEFT</h1>
+                <p class="title-objective">Keep someone in your world.</p>
                 <button id="start" class="primary">PLAY</button>
                 <p class="playing-time">
                     playing time: approximately 5–8 minutes
@@ -179,6 +180,11 @@
                 ><span>GIVE<strong>K</strong></span>
             </div>
             <div class="rules">
+                <p>
+                    <strong>Keep someone in your world.</strong> Becoming
+                    friends reveals their SELF PROFILE in RELATIONSHIPS. What
+                    happens next depends on the choices you make together.
+                </p>
                 <p>
                     Each person carries a number showing how many encounters
                     remain.
@@ -393,7 +399,17 @@
             </div>
         </footer>
         <aside id="context-hint" hidden role="status">
-            <p id="context-text"></p>
+            <img
+                class="keeper"
+                src="assets/ui/keeper.svg"
+                width="76"
+                height="100"
+                alt=""
+            />
+            <div class="keeper-message">
+                <span class="keeper-name">THE KEEPER</span>
+                <p id="context-text"></p>
+            </div>
             <button id="context-close" aria-label="Dismiss hint">×</button>
         </aside>
         <div id="announcement" class="sr-only" aria-live="polite"></div>

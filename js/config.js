@@ -72,6 +72,7 @@
         SOCIAL: {
             CASCADE_LIMIT: 12,
             EVENT_INTERVAL: 40,
+            FIRST_EVENT_DELAY: 18,
             REUNION_INTERVAL: 30,
             MIN_ABSENCE: 60,
             EVENT_GAP: 12,

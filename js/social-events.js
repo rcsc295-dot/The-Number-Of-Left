@@ -297,6 +297,12 @@
                   world.socialClock.time - world.socialClock.lastCharacterAt >=
                       world.c.SOCIAL.EVENT_INTERVAL * 2
         );
+        // Recent, personally established friendships get the early emotional stakes.
+        candidates.sort(
+            (a, b) =>
+                Number(NL.isBloodRelative(a)) - Number(NL.isBloodRelative(b)) ||
+                (b.friendSince ?? -1) - (a.friendSince ?? -1)
+        );
         const a =
             type === 'conflict'
                 ? candidates.find((data) =>
@@ -430,6 +436,9 @@
             vulnerable,
             elapsed: 0
         };
+        NL.queueContextHint(world, 'choice');
+        if (a.id === world.socialClock.firstFriend)
+            world.socialClock.firstConsequenceAt = null;
         world.player.moveTarget = null;
         world.player.vx = 0;
         world.player.vy = 0;

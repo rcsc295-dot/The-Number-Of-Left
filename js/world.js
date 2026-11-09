@@ -32,7 +32,13 @@
             this.sixSeven = null;
             this.familyWarning = { active: false, time: 0 };
             this.spawnAvoidAreas = [];
-            this.hints = { seen: new Set(), queue: [], current: null, time: 0 };
+            this.hints = {
+                seen: new Set(),
+                queue: [],
+                current: null,
+                time: 0,
+                gap: 0
+            };
             this.meterPulse = { direction: null, time: 0 };
             this.cooldowns = { take: 0, give: 0 };
             this.lastActivity = 0;

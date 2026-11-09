@@ -90,6 +90,7 @@
                 v.tx = position.x;
                 v.ty = position.y;
             }
+            if (NL.isBloodRelative(d)) NL.queueContextHint(w, 'family');
             onStoryArrival(w, v);
             NL.startFamilyWaiting(w, d);
             return true;
@@ -116,6 +117,7 @@
             w.views.delete(d.id);
             if (w.selected === v) w.selected = null;
             if (d.briefEncounter) {
+                if (v.passing?.completed) NL.queueContextHint(w, 'passing');
                 d.permanentlyGone = true;
                 d.lifeStatus = 'closed';
                 w.usedNames.delete(d.name);

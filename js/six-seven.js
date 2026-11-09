@@ -134,6 +134,7 @@
             );
             if (!naturalSix) return;
             p.sixId = naturalSix.data.id;
+            NL.queueContextHint(world, 'six');
             NL.recordInteraction(world, naturalSix.data, 'six-role');
         }
         const candidate = world.views.get(p.sevenId);
