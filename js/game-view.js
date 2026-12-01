@@ -156,6 +156,8 @@
                 const demo = this.ui['instruction-demo'].getContext('2d');
                 NL.drawMeetingLesson(demo,this.instructionDemoTime,this.reducedMotion);
             }
+            if(this.panel==='create-guide') NL.drawCreateLesson(this.ui['create-demo'].getContext('2d'),
+                this.instructionDemoTime,c,this.reducedMotion);
             this.updateHUD();
         }
     });

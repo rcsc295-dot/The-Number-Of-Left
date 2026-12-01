@@ -191,6 +191,7 @@
             const d = v.data;
             const c = this.c;
             if (v.state === 'farewell') return;
+            if (v.createGlow) v.createGlow = Math.max(0, v.createGlow-dt);
             v.feedback = Math.max(0, v.feedback - dt);
             v.moving = false;
             if (v.state === 'final') {

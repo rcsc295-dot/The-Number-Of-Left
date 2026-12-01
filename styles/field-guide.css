@@ -1,4 +1,4 @@
-/* Two reading stops, both independent of the simulation clock. */
+/* Field guides remain readable on their own clock while gameplay is paused. */
 .field-guide {
     margin:auto; padding:clamp(18px,3vw,36px); width:min(650px,92vw);
     max-height:90dvh; overflow:auto; border:1px solid #91a399;
@@ -11,10 +11,16 @@
 .guide-inputs div {display:flex;align-items:center;gap:4px}.guide-inputs span {margin-left:5px;font-size:13px}
 .field-guide kbd {display:inline-block;padding:3px 6px;border:1px solid #91a399;border-bottom-width:3px;border-radius:4px;background:#faf8ef;font:600 13px Arial,sans-serif}
 .mouse-icon {height:26px;width:20px;object-fit:contain}
-.field-guide #instruction-demo {width:100%;height:auto;margin:8px auto 0;max-width:550px}
+.field-guide #instruction-demo,.field-guide #create-demo {width:100%;height:auto;margin:8px auto 0;max-width:550px}
 #replay-controls {display:block;margin:0 auto}
 .guide-rules {margin:14px 0;display:grid;gap:8px}.guide-rules p {margin:0;font-size:14px;line-height:1.45}
 .guide-rules strong,.guide-rules kbd {margin-right:6px}
+#create-guide-panel {line-height:1.5}
+#create-guide-panel #create-demo {display:block}
+#create-guide-title:focus {outline:none}
+#create-guide-panel .create-action {margin-bottom:0;padding-top:12px;border-top:1px solid #aebbb0}
+.create-action kbd {margin-right:6px}
+.create-rules {margin-top:.4em;font-size:.9em}
 .guide-finish {display:block;margin:16px auto 0;min-height:40px}
 .combat-example {position:relative;height:100px;margin:14px 0;overflow:hidden;background:#34453e;border-radius:4px}
 .combat-example img,.combat-example i {position:absolute}

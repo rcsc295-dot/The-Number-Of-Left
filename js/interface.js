@@ -137,6 +137,7 @@
                 'control',
                 'instructions',
                 'battle-instructions',
+                'create-guide',
                 'relationships',
                 'credits'
             ]) {

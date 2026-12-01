@@ -51,6 +51,15 @@
 
         bind() {
             NL.bindInformationPanel(this);
+            this.ui['review-create'].onclick=()=>this.showPanel('create-guide');
+            this.ui['create-guide-panel'].oncancel=e=>e.preventDefault();
+            this.ui['create-guide-finish'].onclick=()=>{
+                this.panel=this.createReturn || null;
+                this.createReturn=null;
+                this.input.releaseAll();
+                this.syncUI();
+                (this.panel==='instructions'?this.ui['review-create']:this.panel==='control'?this.ui.control:this.canvas).focus();
+            };
             NL.guideFigure=new Image();NL.guideFigure.src='assets/SVG/characters/person.svg';
             NL.guideMouse=new Image();NL.guideMouse.src='assets/SVG/ui/mouse-control.svg';
             for(const name of ['instructions','battle-instructions']){
@@ -289,7 +298,7 @@
                 }
                 return;
             }
-            if(this.panel==='instructions' || this.panel==='battle-instructions')return;
+            if(['instructions','battle-instructions','create-guide'].includes(this.panel))return;
             if (e.code === 'Space' && !e.target.closest?.('button,input,select,summary')) e.preventDefault();
             if(e.code==='Enter' && this.keeperStory?.phase==='quote' && !this.panel && !this.frozen){
                 e.preventDefault();if(!e.repeat)this.keeperStory.continueQuote();return;

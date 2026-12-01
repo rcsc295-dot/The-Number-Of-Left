@@ -92,15 +92,20 @@
                 w.hints.current=null;w.hints.queue.length=0;w.hints.gap=0;w.hints.time=0;
                 for(const id of NL.endingHints)w.hints.seen.delete(id);
                 delete w.hints.sevenReminderAt;
-                w.restoredTutorial=true;
+
                 w.socialClock.nextAllowedAt=Math.max(w.socialClock.nextAllowedAt,w.socialClock.time+6);
                 w.restoredPalette=w.c.CYCLE_PALETTES[0];
                 NL.setEpiloguePlaces(w,this.mode!=='normal');
                 w.completionMemories=this.cast.map(v=>v.data.name);
                 w.television.collectionUnlocked=false;
                 this.automatic=false;
-                if(this.mode==='normal') {g.recordDiscovery('recreation');this.exit();return;}
-                w.completedEndings.add('recreation');
+                if(this.mode==='normal') {g.recordDiscovery('recreation');this.exit();}
+                else w.completedEndings.add('recreation');
+                if(!w.createGuideShown){
+                    w.createGuideShown=true;
+                    g.showPanel('create-guide');
+                } else if(this.mode !== 'normal') g.syncUI();
+                return;
             }
             if(leavingBattle || phase==='battle' || phase==='victory')g.fit();
             g.informationSignature=null;g.syncUI();

@@ -5,6 +5,7 @@
     class Input {
         constructor() {
             this.physical = new Set();
+            this.spacePress = 0;
             this.keys = new Set();
             this.actions = [];
         }
@@ -16,6 +17,7 @@
             this.physical.add(code);
             if (mode === 'world' || mode === 'combat') {
                 this.keys.add(code);
+                if(code==='Space') this.spacePress++;
                 const action = mode === 'combat'
                     ? { Space: 'pulse' }[code]
                     : { KeyJ: 'take', KeyK: 'give' }[code];

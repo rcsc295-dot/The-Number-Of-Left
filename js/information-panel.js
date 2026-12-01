@@ -81,7 +81,7 @@
             w.places.markers.find(p => NL.distance(w.player,p) <= w.c.INTERACTION_RADIUS &&
                 w.time-(w.places.lastUsed[p.id] ?? -Infinity) >= w.c.ENVIRONMENT_EVENT_COOLDOWN);
         const visible = !game.frozen && (!game.panel || game.panel==='control') &&
-            (ordinary && (!w.keeperReleased || event || nearby || w.restoredTutorial));
+            (ordinary && (!w.keeperReleased || event || nearby));
         const card=ui['context-hint'], actions=ui['information-actions'];
         card.hidden=!visible;
         card.classList.toggle('restored-context',!!w?.keeperReleased);
@@ -114,7 +114,6 @@
         const hint=ordinary && NL.contextHintVisible(w) && NL.CONTEXT_HINTS[w.hints.current];
         const endingHint=!w.keeperReleased && hint && NL.endingHints.has(w.hints.current);
         let line = game.eventLine || (endingHint ? hint : w.keeperReleased ? '' : warning ? k.line : hint || '');
-        if(w.restoredTutorial && !event && !nearby)line='The count is yours now. J and K still transfer meetings. Hold Space beside someone to spend time together.';
         ui['keeper-pair'].hidden=!!game.eventLine || !endingHint || w.hints.current==='unusual';
         ui['environment-actions'].hidden=!nearby;
         for (const button of ui['environment-actions'].children)
@@ -138,7 +137,6 @@
         const name=ui['keeper-name'], label=w.keeperReleased?(place?.label || current?.title || 'A message'):'THE KEEPER';
         if (name.textContent!==label) name.textContent=label;
         ui['context-close'].hidden=current?.kind==='response' || (!current && (!hint || warning));
-        if(w.restoredTutorial && !event && !nearby)ui['context-close'].hidden=false;
         ui['context-close'].setAttribute('aria-label',current?.kind==='decision'?'Leave question unanswered':'Dismiss message');
         if(story?.phase==='rebellion')line=k.line;
         if (ui['context-text'].textContent!==line) ui['context-text'].textContent=line;
@@ -170,12 +168,10 @@
                             Object.assign(reply,{kind:'response',ids:active.ids,anchor,elapsed:0});
                             reply.type ||= active.type;
                         }
-                        w.restoredTutorial=false;
                     }
                 } else if (active.kind==='decision') NL.expireNarrative(w,'cancelled');
                 else NL.dismissNarrative(w);
             } else if (button.id==='context-close' && !active) {
-                w.restoredTutorial=false;
                 w.hints.current=null; w.hints.time=0; w.hints.gap=2.5;
             } else return;
             game.input.releaseAll();

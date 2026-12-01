@@ -194,6 +194,33 @@
         return true;
     }
 
+    function canCreateEncounter(world, view) {
+        return world.keeperReleased && !world.powerLocked && !world.confrontation &&
+            !world.endingTriggered && !world.sixSevenProgress.pending && world.cycle.phase === 'idle' &&
+            view?.state === 'present' && world.views.get(view.data.id) === view &&
+            view.data.kind === 'person' && view.data.active && !view.data.briefEncounter &&
+            view.data.lifeStatus === 'present' && !view.data.permanentlyGone && !view.data.createdMeeting &&
+            view.data.encountersLeft > 0 && view.data.encountersLeft !== 6 &&
+            NL.distance(world.player, view) <= world.c.INTERACTION_RADIUS;
+    }
+
+    function createEncounter(world, view) {
+        if (!canCreateEncounter(world, view)) return false;
+        const d = view.data;
+        NL.alignOpportunities(world, d);
+        d.opportunities.push(NL.newOpportunity(world));
+        d.encountersLeft++;
+        d.createdMeeting = true;
+        view.previousNumber = d.encountersLeft;
+        view.createGlow = view.feedback = world.c.FEEDBACK_SECONDS;
+        world.lastActivity = world.time;
+        world.revision++;
+        NL.registerMeeting(world, d);
+        NL.recordInteraction(world, d, 'create');
+        if (d.meaningfulFriend) NL.changeStrength(d, 2);
+        return true;
+    }
+
     function giveEncounter(world, character) {
         if (!canInteract(world, character, 'give')) return false;
         if (!world.confrontation && world.player.heldEncounters <= 0) {
@@ -306,6 +333,8 @@
         updateMeetings,
         takeEncounter,
         giveEncounter,
+        canCreateEncounter,
+        createEncounter,
         updateRelationship,
         heldMeterValues
     });

@@ -36,31 +36,23 @@
             this.assimilation += NL.clamp(target - this.assimilation,
                 -dt / config.ASSIMILATION.SECONDS, dt / config.ASSIMILATION.SECONDS);
             const beforeX = this.x, beforeY = this.y;
-            if (world.keeperReleased && input.keys.has('Space')) {
+            if (!locked && world.keeperReleased && input.keys.has('Space')) {
                 this.moveTarget = null;
                 this.vx = this.vy = 0;
                 this.moving = false;
                 const near = world.nearest();
-                if (near?.data.kind === 'person') {
-                    if (this.stay.id !== near.data.id)
-                        this.stay = { id: near.data.id, elapsed: 0, complete: false };
+                if (this.stay.press !== input.spacePress || (!this.stay.complete && this.stay.id !== near?.data.id))
+                    this.stay = {press:input.spacePress, id:near?.data.id, elapsed:0, complete:false};
+                if (!this.stay.complete && NL.canCreateEncounter(world, near)) {
+                    near.pauseLeft = Math.max(near.pauseLeft, .2);
                     this.stay.elapsed += dt;
-                    near.pauseLeft = Math.max(near.pauseLeft, 0.2);
-                    if (!this.stay.complete && this.stay.elapsed >= config.STAY_SECONDS) {
-                        this.stay.complete = true;
-                        world.lastActivity = world.time;
-                        NL.registerMeeting(world, near.data);
-                        const last = near.data.history.findLast((h) => h.type === 'stay');
-                        if (!last || world.socialClock.time - last.at >= 12) {
-                            NL.recordInteraction(world, near.data, 'stay');
-                            if (near.data.meaningfulFriend) NL.changeStrength(near.data, 2);
-                            NL.keeperReaction(world, 'notice', 'stay-' + world.time, 'For a moment, you share the same place.');
-                        }
-                    }
-                } else this.stay = { id: null, elapsed: 0, complete: false };
+                    if (this.stay.elapsed >= config.CREATE_HOLD_SECONDS)
+                        this.stay.complete = NL.createEncounter(world, near);
+                } else if (!this.stay.complete) this.stay.elapsed = 0;
                 return;
             }
-            this.stay = { id: null, elapsed: 0, complete: false };
+            this.stay.complete = false;
+            this.stay.elapsed = 0;
             let moveX = input.x;
             let moveY = input.y;
             const keyboardMoving = moveX !== 0 || moveY !== 0;

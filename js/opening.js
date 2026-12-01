@@ -193,5 +193,21 @@
             t<8.5?'K   ·   Give the fifth meeting':t<10.5?'Five meetings · A new friend':'Your friend walks with you';
         ctx.fillText(cue,330,228);
     }
-    Object.assign(NL, { drawMeetingLesson, QuoteScene, gameplayDemoFrame, drawGameplayDemo });
+    function drawCreateLesson(ctx,time,c,reducedMotion) {
+        const hold=c.CREATE_HOLD_SECONDS, t=time%(hold+3.8);
+        const ready=t>=hold+1.2, progress=NL.clamp(t/1.2,0,1);
+        ctx.clearRect(0,0,660,185);
+        ctx.fillStyle='#e1e6d6';ctx.beginPath();ctx.ellipse(330,121,271,42,0,0,Math.PI*2);ctx.fill();
+        ctx.textAlign='center';ctx.fillStyle='#315247';ctx.font='20px Arial';
+        ctx.fillText('TIME HELD   0',330,25);
+        if(NL.guideFigure?.naturalWidth){
+            ctx.drawImage(NL.guideFigure,360,63,43,73);
+            ctx.save();ctx.filter='brightness(.16)';
+            ctx.drawImage(NL.guideFigure,200+94*(reducedMotion?1:NL.smooth(progress)),63,43,73);ctx.restore();
+        }
+        ctx.font='26px Georgia';ctx.fillText(ready?'4':'3',381,58);
+        if(ready){ctx.font='18px Arial';ctx.fillText('+1',413,64);}
+        ctx.font='17px Arial';ctx.fillText(ready?'One new meeting':t<1.2?'Approach':'Hold SPACE',330,179);
+    }
+    Object.assign(NL, { drawCreateLesson, drawMeetingLesson, QuoteScene, gameplayDemoFrame, drawGameplayDemo });
 })();

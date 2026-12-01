@@ -60,7 +60,7 @@
             return (
                 this.paused ||
                 this.panel === 'instructions' || this.panel === 'battle-instructions' ||
-                this.panel === 'journal' || this.panel === 'credits'
+                this.panel === 'create-guide' || this.panel === 'journal' || this.panel === 'credits'
             );
         }
 
@@ -405,6 +405,11 @@
         }
 
         showPanel(name) {
+            if(name==='create-guide'){
+                if(!this.world?.keeperReleased || this.panel===name)return;
+                this.createReturn=this.panel;
+                this.instructionDemoTime=0;
+            }
             if(name==='instructions' && this.keeperStory?.phase==='battle')name='battle-instructions';
             this.input.releaseAll();
             this.stopClickMovement();
@@ -419,7 +424,9 @@
                     (this.keeperStory.briefed?'Resume battle':'Start battle'):'Back';
             this.syncUI();
             if (this.panel) {
-                this.ui[`${this.panel}-panel`].querySelector('button').focus();
+                const focusTarget = this.panel === 'create-guide' ? this.ui['create-guide-title'] :
+                    this.ui[`${this.panel}-panel`].querySelector('button');
+                focusTarget.focus();
             } else {
                 this.canvas.focus();
             }
@@ -427,7 +434,7 @@
 
         update(dt) {
             this.collection.tick(dt);
-            if (this.panel === 'instructions' && !document.hidden)this.instructionDemoTime += dt;
+            if (['instructions','create-guide'].includes(this.panel) && !document.hidden)this.instructionDemoTime += dt;
             if (this.frozen || document.hidden) {
                 this.input.endFrame();
                 return;

@@ -205,9 +205,18 @@
             <div class="guide-rules">
               <p><kbd>J</kbd><strong>Take</strong> Approach until a person is circled. Borrow one meeting into TIME HELD.</p>
               <p><kbd>K</kbd><strong>Give</strong> Spend one held meeting. Bring a stranger to exactly <span id="friend-rule">5</span> to become friends.</p>
-              <p id="restored-rule" hidden><kbd>Space</kbd><strong>Stay</strong> Hold beside someone for two seconds to share a meeting. J and K still work.</p>
+              <p id="restored-rule" hidden><kbd>Space</kbd><strong>Create</strong> Hold for two seconds beside someone to create one meeting. <button id="review-create" class="small-button">View example</button></p>
             </div>
             <button class="primary guide-finish" id="instructions-finish">Enter the world</button>
+        </dialog>
+        <dialog id="create-guide-panel" class="field-guide" hidden aria-labelledby="create-guide-title">
+            <h2 tabindex="-1" id="create-guide-title">NEW ABILITY: CREATE</h2>
+            <p>Before, every meeting you gave had to come from somewhere else.</p>
+            <p>Now, you can create new meetings without taking them away from anyone.</p>
+            <canvas id="create-demo" width="660" height="185" aria-label="The protagonist approaches. After two seconds the other person’s number rises from three to four. TIME HELD stays at zero."></canvas>
+            <p class="create-action"><kbd>SPACE</kbd> Approach someone and use SPACE to create another encounter.</p>
+            <p class="create-rules">Hold for two seconds. Each person can gain one free meeting per playthrough. TIME HELD stays the same. To raise six to seven, use Give.</p>
+            <button id="create-guide-finish" class="primary guide-finish">Continue ▾</button>
         </dialog>
         <dialog id="battle-instructions-panel" class="field-guide" hidden aria-labelledby="battle-instructions-title">
             <h2 id="battle-instructions-title">Facing the Keeper</h2>
