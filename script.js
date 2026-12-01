@@ -13,11 +13,19 @@
         require('./js/hints.js');
         require('./js/family.js');
         require('./js/recurrence.js');
+        require('./js/world-cycle.js');
         require('./js/endings.js');
         require('./js/six-seven.js');
         require('./js/rendering.js');
         require('./js/opening.js');
         require('./js/developer.js');
+        require('./js/keeper-temper.js');
+        require('./js/forgotten-six.js');
+        require('./js/companion-abilities.js');
+        require('./js/keeper-attacks.js');
+        require('./js/confrontation-stage.js');
+        require('./js/keeper-story.js');
+        require('./js/character-collection.js');
         require('./js/game.js');
         require('./js/interface.js');
         require('./js/controls.js');
@@ -41,8 +49,25 @@
     const startLabel = start.textContent;
     start.disabled = true;
     start.textContent = 'Loading characters…';
-    NL.prepareNpcArt().then(
+    const keeperArt = NL.keeperMoods.map(({face}) => {
+        const image = new Image();
+        image.src = 'assets/SVG/keeper/' + face + '.svg';
+        return image.decode();
+    });
+    const fractures=['hairline','branching','edge_detail','large','debris','broken_ground'].map(name=>{
+        const image=new Image();image.src='assets/SVG/effects/fracture_'+name+'.svg';return image;
+    });
+    Promise.all([NL.prepareNpcArt(), ...keeperArt, ...fractures.map(image=>image.decode())]).then(
         () => {
+            NL.battleFractures=fractures.map(image=>{
+                const layer=document.createElement('canvas');
+                layer.width=256;layer.height=Math.max(64,Math.round(256*image.naturalHeight/image.naturalWidth));
+                const ctx=layer.getContext('2d');
+                ctx.drawImage(image,0,0,layer.width,layer.height);
+                ctx.globalCompositeOperation='source-in';
+                ctx.fillStyle='#bdbaaa';ctx.fillRect(0,0,layer.width,layer.height);
+                return layer;
+            });
             start.disabled = false;
             start.textContent = startLabel;
             const game = new NL.Game();

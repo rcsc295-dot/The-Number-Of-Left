@@ -9,14 +9,16 @@
             this.actions = [];
         }
 
-        down(code, repeat, enabled) {
+        down(code, repeat, mode) {
             if (repeat || this.physical.has(code)) {
                 return false;
             }
             this.physical.add(code);
-            if (enabled) {
+            if (mode === 'world' || mode === 'combat') {
                 this.keys.add(code);
-                const action = { KeyJ: 'take', KeyK: 'give' }[code];
+                const action = mode === 'combat'
+                    ? { Space: 'pulse' }[code]
+                    : { KeyJ: 'take', KeyK: 'give' }[code];
                 if (action) {
                     this.actions.push(action);
                 }

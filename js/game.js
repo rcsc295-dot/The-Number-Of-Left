@@ -14,35 +14,12 @@
             }
             this.input = new NL.Input();
             this.dev = new NL.DeveloperControls(this);
+            this.discoveryQueue=[];this.discoveryTime=0;
             this.discoveredEndings = new Set();
-            this.achievementStorageMessage = '';
-            try {
-                const saved = JSON.parse(
-                    localStorage.getItem('number-left.endings.v1') || '[]'
-                );
-                if (Array.isArray(saved)) {
-                    this.discoveredEndings = new Set(
-                        saved.filter((id) =>
-                            NL.ENDING_DEFINITIONS.some((e) => e.id === id)
-                        )
-                    );
-                    if (saved.length !== this.discoveredEndings.size)
-                        localStorage.setItem(
-                            'number-left.endings.v1',
-                            JSON.stringify([...this.discoveredEndings])
-                        );
-                }
-            } catch (error) {
-                if (
-                    !(error instanceof SyntaxError) &&
-                    !(error instanceof DOMException)
-                )
-                    throw error;
-                this.achievementStorageMessage =
-                    'Saved discoveries could not be read or updated in this browser.';
-            }
+            this.keeperStory = null;
             this.scene = 'title';
             this.demo = null;
+            this.instructionDemoTime = 0;
             this.endingReturnElapsed = 0;
             this.quote = null;
             this.world = null;
@@ -60,6 +37,7 @@
             for (const el of document.querySelectorAll('[id]')) {
                 this.ui[el.id] = el;
             }
+            this.ui['journal-panel']=this.ui['achievements-screen'];
             this.ui['friend-rule'].textContent = c.FRIEND_ENCOUNTER_THRESHOLD;
             this.ui['quote-text'].textContent = c.OPENING_QUOTE;
             this.ui['quote-author'].textContent = c.OPENING_QUOTE_AUTHOR;
@@ -67,6 +45,9 @@
             this.ui['held-segments'].innerHTML = '<i></i>'.repeat(
                 c.HELD_METER_SEGMENTS
             );
+            this.collection = new NL.CharacterCollection(this);
+            this.onEncounter = view=>this.collection.encounter(view);
+            this.collection.bind();
             this.buildControlPanel();
             this.bind();
             this.fit();
@@ -78,19 +59,25 @@
         get frozen() {
             return (
                 this.paused ||
-                this.panel === 'instructions' ||
-                this.panel === 'credits'
+                this.panel === 'instructions' || this.panel === 'battle-instructions' ||
+                this.panel === 'journal' || this.panel === 'credits'
             );
+        }
+
+        get inputMode() {
+            if (!this.playing || this.panel || document.hidden) return 'cinematic';
+            return this.keeperStory?.phase === 'battle' ? 'combat' : 'world';
         }
 
         get playing() {
             return (
+                (!this.keeperStory || this.keeperStory.acceptsInput) &&
                 this.scene === 'world' &&
                 !this.frozen &&
                 (!this.panel || this.panel === 'control') &&
                 !this.world.endingTriggered &&
-                !this.world.sixSevenProgress.pending &&
-                !NL.narrativeBlocking(this.world)
+                this.world.cycle.phase === 'idle' &&
+                !this.world.sixSevenProgress.pending
             );
         }
 
@@ -106,13 +93,22 @@
 
         start() {
             if (this.scene === 'title') {
+                this.discoveredEndings.clear();
                 this.startQuote();
             }
         }
 
         returnToTitle() {
+            if (this.keeperStory) {
+                const preview = this.keeperStory.mode !== 'normal';
+                this.keeperStory.exit();
+                if (preview) return;
+            }
+            this.dev.original = null;
+            this.discoveryQueue=[];this.discoveryTime=0;this.ui['discovery-toast'].hidden=true;
             this.input.releaseAll();
             this.demo = null;
+            this.instructionDemoTime = 0;
             this.endingReturnElapsed = 0;
             this.world = null;
             this.ending = null;
@@ -158,6 +154,9 @@
                     ? { ...this.world.tutorial }
                     : null;
             this.input.releaseAll();
+            this.discoveryQueue.length=0;
+            this.discoveryTime=0;
+            this.ui['discovery-toast'].hidden=true;
             this.world = new NL.World(this.c);
             this.informationSignature = null;
             if (history) {
@@ -183,6 +182,13 @@
         }
 
         returnDirectlyToGameplay() {
+            if (this.keeperStory) {
+                const preview = this.keeperStory.mode !== 'normal';
+                this.keeperStory.exit();
+                if (preview) return;
+            }
+            if (this.dev.original) { this.dev.restoreWorld(); return true; }
+            this.discoveredEndings.clear();
             this.resetGameplayState(true);
             this.beginWorld(true);
             return true;
@@ -199,6 +205,7 @@
             }
             this.demo = null;
             this.scene = 'world';
+            this.world.openingFade = true;
             this.input.clear();
             this.syncUI();
             if (!this.panel) {
@@ -248,6 +255,7 @@
                     'Reset the active ending first, or Restart.'
                 );
             }
+            w.completedEndings.delete(kind);
             if (kind === 'time') {
                 w.player.totalTaken = 0;
                 w.collectedIds.clear();
@@ -291,7 +299,7 @@
             this.endKind = null;
             this.endingReturnElapsed = 0;
             this.ui['dev-held'].value = String(w.player.heldEncounters);
-            this.ui['dev-total'].value = String(w.player.totalTaken);
+            this.ui['dev-total'].value = String(w.collectedIds.size);
             this.scene = 'world';
             this.quote = null;
             this.paused = false;
@@ -299,29 +307,73 @@
             this.syncUI();
         }
 
-        finishEnding(kind) {
+        queueDiscovery(kind,preview=false) {
+            this.discoveryQueue.push({kind,preview,remaining:NL.ENDING_DEFINITIONS.length-this.discoveredEndings.size});
+        }
+
+        recordDiscovery(kind) {
             if (
                 !this.world.developmentUsed &&
                 !this.discoveredEndings.has(kind) &&
                 NL.ENDING_DEFINITIONS.some((ending) => ending.id === kind)
             ) {
                 this.discoveredEndings.add(kind);
-                try {
-                    localStorage.setItem(
-                        'number-left.endings.v1',
-                        JSON.stringify([...this.discoveredEndings])
-                    );
-                    this.achievementStorageMessage = '';
-                } catch (error) {
-                    if (!(error instanceof DOMException)) throw error;
-                    this.achievementStorageMessage =
-                        'Discoveries remain for this session, but could not be saved in this browser.';
-                }
+                this.queueDiscovery(kind);
+            }
+            this.world.completedEndings.add(kind);
+            this.world.television.completion = {
+                text: NL.ENDING_DEFINITIONS.find(ending=>ending.id===kind).name + ' · complete',
+                until: this.world.time + 5
+            };
+        }
+
+        finishEnding(kind) {
+            this.recordDiscovery(kind);
+            if (kind === 'time') {
+                this.resumeAfterEnding();
+                if ((!this.world.developmentUsed || this.world.rehearsingNarrative) && !this.world.rebellion.unlocked && !this.world.keeperReleased)
+                    new NL.KeeperStory(this, 'normal');
+                return;
             }
             this.scene = 'end';
             this.endKind = kind;
             this.endingReturnElapsed = 0;
             this.input.clear();
+            this.syncUI();
+        }
+
+        resumeAfterEnding() {
+            const w = this.world, saved = w.endingSnapshot;
+            if (this.endKind === 'time') {
+                saved.player.x = w.player.x;
+                saved.player.y = w.player.y;
+            }
+            Object.assign(w.player, saved.player, { vx: 0, vy: 0, moving: false, moveTarget: null });
+            if (this.endKind === 'family') {
+                w.family.reset();
+                w.television.familyUntil=0;
+                w.selected = null;
+            }
+            for (const letter of this.endKind === 'family' ? [] : saved.letters) {
+                const data = w.family.letters.find((d) => d.id === letter.id);
+                data.state = letter.state;
+                const view = w.views.get(letter.id);
+                if (view && letter.view) Object.assign(view, letter.view);
+            }
+            w.spawningEnabled = saved.spawningEnabled;
+            w.family.nextSpawnAt = w.completedEndings.has('family') ? Infinity : saved.familyNextSpawn;
+            w.family.event = 'idle';
+            w.endingTriggered = null;
+            w.endingSnapshot = null;
+            w.sixSeven = null;
+            if (this.endKind === 'six-seven') NL.resetSixSevenProgress(w);
+            NL.setEpiloguePlaces(w,false);
+            this.ending = null;
+            this.endKind = null;
+            this.endingReturnElapsed = 0;
+            this.scene = 'world';
+            this.input.releaseAll();
+            this.informationSignature = null;
             this.syncUI();
         }
 
@@ -344,7 +396,8 @@
             if (value) {
                 this.stopClickMovement();
             }
-            this.input.clear();
+            this.input.releaseAll();
+            if(this.keeperStory?.phase==='battle')this.keeperStory.battle.destination=null;
             this.syncUI();
             if (!this.panel) {
                 (value ? this.ui.resume : this.canvas).focus();
@@ -352,13 +405,18 @@
         }
 
         showPanel(name) {
-            const liveToggle =
-                name === 'control' && (!this.panel || this.panel === 'control');
-            if (!liveToggle) {
-                this.stopClickMovement();
-                this.input.releaseAll();
-            }
+            if(name==='instructions' && this.keeperStory?.phase==='battle')name='battle-instructions';
+            this.input.releaseAll();
+            this.stopClickMovement();
+            if(this.keeperStory?.phase==='battle')this.keeperStory.battle.destination=null;
             this.panel = this.panel === name ? null : name;
+            if(this.panel==='instructions'){
+                this.instructionDemoTime=0;
+                this.ui['instructions-finish'].textContent=this.scene==='world-guide'||this.keeperStory?.phase==='assistance'?'Enter the world':'Back';
+            }
+            if(this.panel==='battle-instructions')
+                this.ui['battle-instructions-finish'].textContent=this.keeperStory?.phase==='battle'?
+                    (this.keeperStory.briefed?'Resume battle':'Start battle'):'Back';
             this.syncUI();
             if (this.panel) {
                 this.ui[`${this.panel}-panel`].querySelector('button').focus();
@@ -368,15 +426,49 @@
         }
 
         update(dt) {
-            if (this.frozen) {
+            this.collection.tick(dt);
+            if (this.panel === 'instructions' && !document.hidden)this.instructionDemoTime += dt;
+            if (this.frozen || document.hidden) {
                 this.input.endFrame();
                 return;
             }
+            const toast=this.ui['discovery-toast'];
+            const canAnnounce=(this.scene==='world' || this.scene==='end') && (!this.keeperStory || ['credits','restored'].includes(this.keeperStory.phase))
+                && (!this.panel || this.panel==='control');
+            if(canAnnounce && this.discoveryQueue.length && this.discoveryTime<=0){
+                const item=this.discoveryQueue.shift(),entry=NL.ENDING_DEFINITIONS.find(e=>e.id===item.kind);
+                toast.querySelector('small').textContent=item.preview?'Achievement preview':'Achievement unlocked';
+                toast.querySelector('i').className='achievement-icon '+entry.icon;
+                toast.querySelector('strong').textContent=entry.name;
+                toast.querySelector('span').textContent=item.remaining+' achievement'+(item.remaining===1?'':'s')+' remaining';
+                this.discoveryTime=5;toast.dataset.preview=String(item.preview);
+            }
+            if(canAnnounce)this.discoveryTime=Math.max(0,this.discoveryTime-dt);
+            toast.hidden=!canAnnounce || this.discoveryTime<=0;
+            toast.classList.toggle('leaving',this.discoveryTime<.4);
+            if (this.keeperStory && this.keeperStory.phase !== 'restored') {
+                this.keeperStory.update(dt);
+                this.input.endFrame();
+                return;
+            }
+            if (this.keeperStory?.paused) { this.input.endFrame(); return; }
             if (this.scene === 'quote') {
                 this.quote.update(dt);
                 if (this.quote.time >= this.quote.duration) {
-                    this.playGameplayDemo();
+                    this.quote = null;
+                    this.scene = 'question';
+                    this.introElapsed = 0;
+                    this.ui['opening-question-title'].textContent = '';
+                    this.syncUI();
                 }
+            } else if (this.scene === 'question') {
+                this.introElapsed += dt;
+                const title = this.ui['opening-question-title'];
+                const line = title.getAttribute('aria-label');
+                const letters = Math.floor(this.introElapsed * 18);
+                if (title.textContent.length < Math.min(letters, line.length))
+                    title.textContent = line.slice(0, letters);
+                this.ui['intro-next'].hidden = title.textContent.length < line.length;
             } else if (this.scene === 'demo') {
                 this.input.clear();
                 this.demo.time += dt;
@@ -387,22 +479,27 @@
                 if (!this.playing) {
                     this.input.clear();
                 }
-                this.updateSpawnAreas();
+                if (this.frameCount % 6 === 0) this.updateSpawnAreas();
+                this.world.keeperObserving = !this.panel && !document.hidden;
                 this.world.update(
                     dt,
                     this.input,
                     0,
-                    !this.panel || this.panel === 'control'
+                    true,
+                    this.playing && !this.panel && !this.keeperStory ? this.onEncounter : null
                 );
                 const signal = this.world.actionSignal;
                 if (signal) {
                     this.ui.announcement.textContent = `${signal.action}. ${signal.data.encountersLeft} left. ${this.world.player.heldEncounters} held.`;
                 }
-                if (!this.panel || this.panel === 'control') {
+                if (
+                    this.world.cycle.phase === 'idle' &&
+                    (!this.panel || this.panel === 'control')
+                ) {
                     NL.updateContextHints(this.world, dt);
-                    NL.updateFamilyWarning(this.world, dt);
                 }
-                NL.updateNarrativePresentation(this.world, dt);
+                if (this.world.cycle.phase === 'idle')
+                    NL.updateNarrativePresentation(this.world, dt);
                 this.checkEndings();
             } else if (this.scene === 'ending') {
                 this.input.clear();
@@ -429,8 +526,11 @@
                     this.endingReturnElapsed + dt,
                     timing.HOLD_SECONDS + timing.FADE_SECONDS
                 );
-                if (this.endingReturnElapsed >= timing.HOLD_SECONDS + timing.FADE_SECONDS)
-                    this.returnDirectlyToGameplay();
+                if (
+                    this.endingReturnElapsed >=
+                    timing.HOLD_SECONDS + timing.FADE_SECONDS
+                )
+                    this.resumeAfterEnding();
             }
             this.input.endFrame();
         }

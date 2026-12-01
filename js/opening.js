@@ -26,14 +26,16 @@
         }
 
         skip() {
+            this.continuing=true;
             this.time = Math.max(
                 this.time,
                 this.c.QUOTE.LANDING_FADE + this.c.QUOTE.HOLD_SECONDS
             );
         }
 
-        update(dt) {
-            this.time += dt;
+        update(dt,automatic=false) {
+            const hold=this.c.QUOTE.LANDING_FADE+this.c.QUOTE.HOLD_SECONDS;
+            this.time=automatic || this.continuing ? this.time+dt : Math.min(hold,this.time+dt);
         }
     }
 
@@ -53,7 +55,7 @@
             playerX,
             held,
             sourceCount: time < 2.5 ? 3 : 2,
-            recipientCount: time < 5.1 ? 1 : 2,
+            recipientCount: time < 5.1 ? 4 : 5,
             recipientOpacity: NL.lerp(0.32, 1, give),
             take,
             give,
@@ -63,7 +65,7 @@
                     ? 'J · TAKE'
                     : time >= 4.1 && time < 5.6
                       ? 'K · GIVE'
-                      : '',
+                      : time>=5.6?'FRIENDS':time<1.3?'Click to approach':'',
             moving: (time > 0.6 && time < 1.6) || (time > 2.8 && time < 4.2)
         };
     }
@@ -83,7 +85,7 @@
         // Enlarge this small cast for the demonstration; ordinary gameplay keeps its scale.
         ctx.save();
         ctx.translate(config.WIDTH / 2, config.HEIGHT * 0.55);
-        ctx.scale(1.5, 1.5);
+        ctx.scale(2, 2);
         ctx.translate(-550, -400);
         function figure(x, count, opacity, isPlayer = false) {
             return {
@@ -91,7 +93,7 @@
                 y: 400,
                 opacity,
                 isPlayer,
-                visual: { ...config.BODY },
+                visual: { ...config.BODY, bodyColor: isPlayer ? config.ASSIMILATION.BLACK : config.BODY.bodyColor, outlineColor: config.CYCLE_PALETTES[0].outline },
                 moving: isPlayer && demo.moving,
                 step: time * 11,
                 feedback: 0,
@@ -106,12 +108,14 @@
             config,
             reducedMotion
         );
-        NL.drawCharacter(
-            ctx,
-            figure(780, demo.recipientCount, demo.recipientOpacity),
-            config,
-            reducedMotion
-        );
+        const friendX=phase>5.6?780-20*NL.smooth((phase-5.6)/.9):780;
+        if(NL.guideFigure?.complete && NL.guideFigure.naturalWidth){
+            ctx.drawImage(NL.guideFigure,friendX-14,365,30,36);
+            ctx.textAlign='center';ctx.fillStyle=config.PALETTE.ink;ctx.font='14px Arial';ctx.fillText(demo.recipientCount,friendX,354);
+        }else NL.drawCharacter(ctx,figure(friendX,demo.recipientCount,1),config,reducedMotion);
+        if(phase<1.7 || phase>5.6){
+            ctx.strokeStyle='#709f97';ctx.beginPath();ctx.ellipse(phase<1.7?394:demo.playerX,402,10+phase%1*7,4,0,0,Math.PI*2);ctx.stroke();
+        }
         NL.drawCharacter(
             ctx,
             figure(demo.playerX, null, 1, true),
@@ -160,5 +164,34 @@
         ctx.fillRect(0, 0, config.WIDTH, config.HEIGHT);
         ctx.restore();
     }
-    Object.assign(NL, { QuoteScene, gameplayDemoFrame, drawGameplayDemo });
+    function drawMeetingLesson(ctx,time,reducedMotion){
+        const t=(time*1.65)%12;
+        const take=t>=3,give=t>=7;
+        const slide=value=>reducedMotion?Number(value>=1):NL.smooth(NL.clamp(value,0,1));
+        const follow=slide((t-10.5)/1.25);
+        const playerX=270-85*slide(t/1.8)+243*slide((t-4)/2.4)-58*follow;
+        ctx.clearRect(0,0,660,245);
+        ctx.fillStyle='#e1e6d6';ctx.beginPath();ctx.ellipse(330,147,298,63,0,0,Math.PI*2);ctx.fill();
+        ctx.textAlign='center';ctx.font='26px Georgia';ctx.fillStyle='#315247';
+        const actors=[[150,take?2:3],[478-58*follow,give?5:4],[playerX,null]];
+        for(const [x,count] of actors){
+            if(NL.guideFigure?.naturalWidth){
+                ctx.save();if(count===null)ctx.filter='brightness(.16)';
+                ctx.drawImage(NL.guideFigure,x-30,94,60,70);ctx.restore();
+            }
+            if(count!==null)ctx.fillText(count,x,85);
+        }
+        ctx.fillStyle='#283f37';ctx.font='21px Arial';
+        ctx.fillText('TIME HELD   '+(take&&!give?1:0),330,30);
+        ctx.strokeStyle='#56877b';ctx.lineWidth=2;ctx.beginPath();
+        ctx.ellipse(t<4?185:428-58*follow,164,18,5,0,0,Math.PI*2);ctx.stroke();
+        if(t<1.6 && NL.guideMouse.naturalWidth){
+            ctx.drawImage(NL.guideMouse,195,165,25,25);
+            ctx.beginPath();ctx.ellipse(185,164,8+t*10,3+t*3,0,0,Math.PI*2);ctx.stroke();
+        }
+        const cue=t<2?'Click the ground to approach':t<4?'J   ·   Take one meeting':t<6.5?'Walk to someone else':
+            t<8.5?'K   ·   Give the fifth meeting':t<10.5?'Five meetings · A new friend':'Your friend walks with you';
+        ctx.fillText(cue,330,228);
+    }
+    Object.assign(NL, { drawMeetingLesson, QuoteScene, gameplayDemoFrame, drawGameplayDemo });
 })();

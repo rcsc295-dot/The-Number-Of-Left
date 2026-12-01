@@ -7,7 +7,7 @@
             .filter((data) =>
                 NL.isBloodRelative(data)
                     ? data.visits > 0
-                    : data.relationship === 'FRIEND'
+                    : data.relationship === 'FRIEND' || data.relationship === 'FORMER FRIEND'
             )
             .map((data) => {
                 if (NL.isBloodRelative(data))
@@ -21,8 +21,10 @@
         fit() {
             this.dpr = Math.min(devicePixelRatio || 1, this.c.MAX_DPR);
             this.canvas.width = Math.round(innerWidth * this.dpr);
-            // Short windows scroll the composed scene instead of crushing the TV's choice buttons.
-            this.viewportHeight = Math.max(innerHeight, 700);
+            // Preserve room for the field and television in short windows.
+            const battle=(this.keeperStory?.phase==='battle' || this.keeperStory?.finalStrike) && this.keeperStory.battle;
+            this.viewportHeight = battle?innerHeight:Math.max(innerHeight,700);
+            if(battle)battle.fit(innerWidth,innerHeight);
             this.canvas.height = Math.round(this.viewportHeight * this.dpr);
             this.scale = Math.min(
                 innerWidth / this.c.WIDTH,
@@ -49,7 +51,7 @@
             const canvasRect = this.canvas.getBoundingClientRect();
             this.world.spawnAvoidAreas = [
                 ...document.querySelectorAll(
-                    '.panel:not([hidden]), #game-header:not([hidden]), #held-meter:not([hidden]), #context-hint:not([hidden]), #nearby-controls:not([hidden]), #family-warning:not([hidden]), #information-panel:not([hidden])'
+                    '.panel:not([hidden]), #game-header:not([hidden]), #held-meter:not([hidden]), #context-hint:not([hidden]), #information-panel:not([hidden])'
                 )
             ].map((el) => {
                 const r = el.getBoundingClientRect();
@@ -71,67 +73,86 @@
                 ([title, actions]) =>
                     title === 'ENDINGS'
                         ? `<section class="control-endings"><h3>ENDINGS</h3><div class="control-grid">${actions.map(([action, label]) => `<button data-dev="${action}">${label}</button>`).join('')}</div></section>`
-                        : `<details name="control-section" data-section="${title}"><summary>${title}</summary>${title === 'Player & world' ? '<div class="control-inputs"><label>Held<input id="dev-held" type="number" min="0" step="1" value="0"></label><label>Total taken<input id="dev-total" type="number" min="0" step="1" value="0"></label></div>' : ''}<div class="control-grid">${actions.map(([action, label]) => `<button data-dev="${action}">${label}</button>`).join('')}</div></details>`
+                        : `<details name="control-section" data-section="${title}"><summary>${title}</summary>${title === 'Keeper' ? '<label>Mood <select id="mood-select"><option value="auto">From gameplay</option>' + NL.keeperMoods.map((m,i) => '<option value="'+i+'">'+m.face+'</option>').join('') + '</select></label>' : title === 'Player & world' ? '<div class="control-inputs"><label>Held<input id="dev-held" type="number" min="0" step="1" value="0"></label><label>Collected<input id="dev-total" type="number" min="0" step="1" value="0"></label></div>' : ''}<div class="control-grid">${actions.map(([action, label]) => `<button data-dev="${action}">${label}</button>`).join('')}</div></details>`
             ).join('');
             this.ui['control-sections']
                 .querySelector('[data-section="People"] summary')
                 .after(this.ui['character-selection']);
+            this.ui['mood-select'] = document.getElementById('mood-select');
             this.ui['dev-held'] = document.getElementById('dev-held');
             this.ui['dev-total'] = document.getElementById('dev-total');
         },
 
         syncUI() {
+            this.ui['character-collection'].hidden=this.scene!=='collection';
             const endings = NL.ENDING_DEFINITIONS;
-            this.ui['achievement-count'].textContent =
-                `ENDINGS DISCOVERED: ${this.discoveredEndings.size} / ${endings.length}`;
-            this.ui['achievement-locked'].textContent =
-                `UNDISCOVERED: ${endings.length - this.discoveredEndings.size}`;
-            this.ui['achievement-list'].replaceChildren(
-                ...endings.map((ending) => {
-                    const item = document.createElement('li');
-                    const unlocked = this.discoveredEndings.has(ending.id);
-                    item.dataset.unlocked = String(unlocked);
-                    item.innerHTML = `<span class="achievement-icon ${ending.icon}" aria-hidden="true"></span><div><h3>${unlocked ? ending.name : '???'}</h3><p>${ending.hint}</p></div><span class="achievement-status">${unlocked ? 'UNLOCKED' : 'LOCKED'}</span>`;
-                    return item;
-                })
-            );
-            this.ui['achievement-storage'].textContent =
-                this.achievementStorageMessage;
-            this.ui['achievement-storage'].hidden =
-                !this.achievementStorageMessage;
-            this.ui['achievements-screen'].hidden =
-                this.scene !== 'achievements';
-            this.ui['title-screen'].hidden =
-                this.scene !== 'title' &&
-                !(
-                    this.scene === 'quote' &&
-                    this.quote.time < this.c.QUOTE.LANDING_FADE
+            if (this.scene==='achievements' || this.panel==='journal') {
+                this.achievementCount = this.discoveredEndings.size;
+                this.ui['achievement-count'].textContent =
+                    `ENDINGS DISCOVERED: ${this.discoveredEndings.size} / ${endings.length}`;
+                this.ui['achievement-locked'].textContent =
+                    `UNDISCOVERED: ${endings.length - this.discoveredEndings.size}`;
+                this.ui['achievement-list'].replaceChildren(
+                    ...endings.map((ending) => {
+                        const item = document.createElement('li');
+                        const unlocked = this.discoveredEndings.has(ending.id);
+                        item.dataset.unlocked = String(unlocked);
+                        const memory = unlocked && ending.id==='recreation'
+                            ? this.c.CYCLE_PALETTES.map((p,i)=>p.name+' · '+NL.memories[i][0]).join(' / ')
+                            : ending.hint;
+                        const w=this.world;
+                        let progress='',status=unlocked?'Completed':'Locked';
+                        if(!unlocked && w && !w.developmentUsed){
+                            if(ending.id==='family' && w.television.lettersSeen.size){
+                                progress=w.family.letters.filter(d=>d.activated).length+' / 6 letters';status='In progress';
+                            }else if(ending.id==='six-seven' && w.sixSevenProgress.sixId){progress='6 / ?';status='Discovered';}
+                            else if(ending.id==='time' && w.television.collectionUnlocked){progress=NL.collectionScore(w)+' / '+this.c.COLLECTION_THRESHOLD;status='In progress';}
+                        }
+                        item.innerHTML = `<span class="achievement-icon ${ending.icon}" aria-hidden="true"></span><div><h3>${status!=='Locked' ? ending.name : '???'}</h3><p>${progress || memory}</p></div><span class="achievement-status">${status}</span>`;
+                        return item;
+                    })
                 );
-            this.ui['title-screen'].style.opacity =
-                this.scene === 'quote'
-                    ? 1 - NL.smooth(this.quote.time / this.c.QUOTE.LANDING_FADE)
-                    : 1;
+            }
+            this.ui['restored-rule'].hidden=!this.world?.keeperReleased;
+            this.ui['background-story-screen'].hidden =
+                this.scene !== 'background-story';
+            this.ui['achievements-screen'].hidden =
+                this.scene !== 'achievements' && this.panel!=='journal';
+            this.ui['title-screen'].hidden = this.scene !== 'title';
             this.ui['quote-screen'].hidden = this.scene !== 'quote';
+            this.ui['opening-question'].hidden = this.scene !== 'question';
             this.ui['demo-controls'].hidden =
                 this.scene !== 'demo' || this.frozen || !!this.panel;
-            this.ui['family-warning'].hidden = true;
             this.ui['game-header'].hidden = !this.world;
             this.ui['game-footer'].hidden = !this.world;
             this.ui.control.hidden = !this.world;
             this.ui['end-screen'].hidden = this.scene !== 'end';
             this.ui['restart-end'].parentElement.hidden = true;
             this.ui['pause-screen'].hidden = !this.paused || !!this.panel;
+            const places = this.ui['epilogue-places'];
+            places.hidden = !this.paused || this.scene !== 'world' || !!this.keeperStory ||
+                !this.world?.keeperReleased || !!this.world.endingTriggered || !!this.world.sixSevenProgress.pending;
+            if (!places.hidden) places.textContent = this.world.places.active ? 'Return to main world' : 'Visit epilogue';
             for (const name of [
                 'control',
                 'instructions',
+                'battle-instructions',
                 'relationships',
                 'credits'
             ]) {
-                this.ui[`${name}-panel`].hidden = this.panel !== name;
+                const panel=this.ui[name+'-panel'],active=this.panel===name;
+                if(panel instanceof HTMLDialogElement){
+                    if(!active && panel.open)panel.close();
+                    panel.hidden=!active;
+                    if(active && !panel.open)panel.showModal();
+                }else panel.hidden=!active;
             }
-            this.ui.wordmark.hidden = ['title', 'achievements', 'end'].includes(
-                this.scene
-            );
+            this.ui.wordmark.hidden = [
+                'title',
+                'achievements',
+                'background-story',
+                'end'
+            ].includes(this.scene);
             this.ui.pause.hidden = ![
                 'world',
                 'quote',
@@ -154,8 +175,8 @@
             this.ui['held-meter'].hidden = this.scene !== 'world';
             this.ui['footer-note'].textContent =
                 this.scene === 'world'
-                    ? 'J take · K give'
-                    : 'Version 2.3 · playable test build';
+                    ? ''
+                    : 'Version 2.4 · playable test build';
             this.ui['end-screen'].className =
                 `overlay ending-${this.endKind || ''}`;
             this.ui['end-title'].innerHTML =
@@ -172,17 +193,11 @@
             )
                 ? ''
                 : 'The Number Left';
-            this.ui['context-hint'].hidden =
-                this.scene !== 'world' ||
-                this.frozen ||
-                !!this.panel ||
-                !NL.contextHintVisible(this.world);
-            this.ui['nearby-controls'].hidden = true;
-            this.ui['information-panel'].hidden = this.scene !== 'world';
             this.ui['title-screen'].inert =
                 !!this.panel || this.scene !== 'title';
             this.ui['quote-screen'].inert = !!this.panel || this.paused;
             this.ui['end-screen'].inert = !!this.panel;
+            NL.renderInformationPanel(this);
             this.refreshPanels();
         },
 
@@ -218,52 +233,39 @@
             this.ui['selected-info'].textContent = d
                 ? `${d.name || d.letter} · ${d.encountersLeft} left · ${d.giftedEncounters} gifted\n${NL.isBloodRelative(d) ? 'BLOOD RELATIVE' : d.relationship || d.state} · ${d.permanentlyGone ? 'permanently absent' : NL.isBloodRelative(d) ? NL.familyAvailabilityLabel(d) : d.active ? 'here' : 'away'}`
                 : 'No selected character.';
+            this.ui['leave-test-world'].hidden = !this.dev.original || !!this.keeperStory;
             this.ui['control-status'].textContent = this.dev.message;
             this.ui['control-world'].textContent = w
-                ? `${w.time.toFixed(1)}s · ${[...w.views.values()].filter((v) => v.data.kind === 'person').length} here · ${w.player.heldEncounters} held · ${this.paused ? 'paused' : 'live'}`
+                ? `${this.dev.original ? 'Test world · ' : ''}${w.rebellion.unlocked?'Keeper anger '+w.keeper.anger+' / 100 · ':''}${w.time.toFixed(1)}s · ${[...w.views.values()].filter((v) => v.data.kind === 'person').length} here · ${w.player.heldEncounters} held · ${this.paused ? 'paused' : 'live'}`
                 : 'No world yet. A world action starts one.';
         },
 
         updateHUD() {
-            NL.renderInformationPanel(this);
             const w = this.world;
-            const nearby =
-                this.playing && w.selected && !w.selected.data.briefEncounter;
-            this.ui['nearby-controls'].hidden = !nearby;
-            if (nearby) {
-                const x = this.offsetX + w.selected.x * this.scale;
-                const y = this.offsetY + (w.selected.y + 20) * this.scale;
-                this.ui['nearby-controls'].style.left =
-                    `${NL.clamp(x, 90, innerWidth - 90)}px`;
-                this.ui['nearby-controls'].style.top =
-                    `${NL.clamp(y, 70, innerHeight - 100)}px`;
-                const canTake = NL.canTakeFrom(w.selected.data);
-                this.ui['nearby-take'].textContent = canTake
-                    ? 'J · Take'
-                    : 'J · Protected';
-                this.ui['nearby-take'].classList.toggle(
-                    'unavailable',
-                    !canTake
-                );
-                this.ui['nearby-give'].classList.toggle(
-                    'unavailable',
-                    w.player.heldEncounters === 0
-                );
-            }
-            this.ui.hint.textContent = '';
+            const universe = this.scene === 'ending' && this.endKind === 'time';
+            const opacity = universe ? this.ending.opacity : 0;
+            this.ui['cycle-veil'].hidden = opacity <= 0 || this.frozen;
+            this.ui['cycle-veil'].style.opacity = opacity;
+            this.ui['universe-caption'].hidden = !universe;
+            if (universe)
+                this.ui['universe-phase'].textContent = this.ending.caption;
             if (w) {
                 const value = w.player.heldEncounters;
-                const meter = NL.heldMeterValues(value, this.c);
-                this.ui['held-number'].textContent = value;
-                this.ui['held-meter'].setAttribute(
-                    'aria-label',
-                    `${value} encounters held`
-                );
-                this.ui['held-unit'].textContent =
-                    meter.unit === 1 ? '' : `each mark = ${meter.unit}`;
-                [...this.ui['held-segments'].children].forEach((el, i) =>
-                    el.style.setProperty('--fill', `${meter.fills[i] * 100}%`)
-                );
+                if (this.lastHeld !== value || this.meterWorld !== w) {
+                    this.lastHeld = value;
+                    this.meterWorld = w;
+                    const meter = NL.heldMeterValues(value, this.c);
+                    this.ui['held-number'].textContent = value;
+                    this.ui['held-meter'].setAttribute(
+                        'aria-label',
+                        `${value} encounters held`
+                    );
+                    this.ui['held-unit'].textContent =
+                        meter.unit === 1 ? '' : `each mark = ${meter.unit}`;
+                    [...this.ui['held-segments'].children].forEach((el, i) =>
+                        el.style.setProperty('--fill', `${meter.fills[i] * 100}%`)
+                    );
+                }
                 const pulse = Math.sin(
                     (Math.PI * w.meterPulse.time) / this.c.METER_PULSE_SECONDS
                 );
@@ -274,30 +276,6 @@
                     ? ''
                     : `translateY(${direction * pulse * 3}px)`;
             }
-            const warning = w?.familyWarning;
-            const showWarning = this.playing && warning?.active;
-            this.ui['family-warning'].hidden = !showWarning;
-            if (showWarning) {
-                this.ui['family-warning'].style.opacity =
-                    NL.familyWarningOpacity(w);
-            }
-            const h = w?.hints;
-            const showHint =
-                this.scene === 'world' &&
-                !this.frozen &&
-                (!this.panel || this.panel === 'control') &&
-                NL.contextHintVisible(w);
-            this.ui['context-hint'].hidden = !showHint;
-            if (showHint) {
-                const message = NL.CONTEXT_HINTS[h.current];
-                if (this.ui['context-text'].textContent !== message) {
-                    this.ui['context-text'].textContent = message;
-                }
-                this.ui['context-hint'].style.opacity = Math.min(
-                    NL.smooth(h.time / 0.3),
-                    NL.smooth((this.c.CONTEXT_HINT_DURATION - h.time) / 0.5)
-                );
-            }
             this.ui.debug.hidden = !this.c.DEBUG || !w;
             if (this.c.DEBUG && w && this.frameCount % 15 === 0) {
                 this.ui.debug.textContent = w.population
@@ -307,6 +285,7 @@
                     )
                     .join('\n');
             }
+            NL.renderInformationPanel(this);
             if (this.panel && this.frameCount % 12 === 0) {
                 this.refreshPanels();
             }

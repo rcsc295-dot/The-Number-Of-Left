@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 336">
+  <g id="feet">
+    <path d="M99,302v18q0,12,12,12t12-12v-18H99Z" fill="#293f32" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+    <path d="M135,302v18q0,12,12,12t12-12v-18H135Z" fill="#293f32" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  </g>
+  <g id="cloak">
+    <path d="M93,197l-40,97q16,23,75,23t75-23l-40-97H93Z" fill="#3c5543" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+    <path d="M60,276l-7,18q16,23,75,23t75-23l-7-18q-24,20-68,20Q84,296,60,276Z" fill="#adbd9a" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+    <path d="M119,215l-16,101q25,4,50,0l-16-101H119Z" fill="#d4d8b6" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+    <path d="M92,195l-18,29q16,15,48,3l6-15,6,15q32,12,48-3l-18-29H92Z" fill="#adbd9a" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+    <circle cx="128" cy="217" r="17" fill="#dce0c1" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+    <path d="M128,205q-2,10-11,12,9,2,11,12,2-10,11-12Q130,215,128,205" fill="#293f32"/>
+  </g>
+  <g id="antenna">
+    <path d="M110,61l-27-28M134,60l23-43" fill="none" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/>
+    <circle cx="80" cy="30" r="9" fill="#293f32" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+    <circle cx="158" cy="14" r="9" fill="#293f32" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+    <path d="M99,66c0-14.91,12.09-27,27-27s27,12.09,27,27H99Z" fill="#293f32" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  </g>
+  <path d="M49,65q79-7,158,0,29,3,31,33,4,37,0,72-2,28-31,30-79,6-158,0-29-2-31-30-4-35,0-72Q20,68,49,65Z" fill="#b9bcb5" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  <path d="M55,82q60-6,121,0,22,3,23,26,3,25,0,50-1,22-23,25-61,6-121,0-22-3-23-25-3-25,0-50Q33,85,55,82Z" fill="#a9bfa7" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  <g id="face">
+    <ellipse id="leftEye" cx="80" cy="135" rx="7" ry="11.55" fill="#293f32"/>
+    <ellipse id="rightEye" cx="150" cy="135" rx="7" ry="11.55" fill="#293f32"/>
+  </g>
+  <path id="leftBrow" d="M61.06,107.57q16.55-6.26,28.78.84" fill="none" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  <path id="rightBrow" d="M138.18,107.05q14.14-5.09,29.67,1.9" fill="none" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  <path id="mouth" d="M128.15,168.27q-10.64-14.03-26.31-7.29" fill="none" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  <g id="controls">
+    <circle cx="218" cy="106" r="9" fill="#293f32"/>
+    <circle cx="218" cy="132" r="9" fill="#293f32"/>
+  </g>
+  <path d="M209,160h18M209,170h18M209,180h18" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+</svg>

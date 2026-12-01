@@ -8,8 +8,9 @@
             const w = this.world;
             const c = this.c;
             const ctx = this.ctx;
-            NL.drawBackground(ctx, c);
-            if (this.scene === 'world') NL.drawPlaces(ctx, w);
+            NL.drawBackground(ctx, { ...c, PALETTE: { ...c.PALETTE, wash: w.environmentWash || w.palette.wash } });
+            if (this.keeperStory?.drawScene(ctx)) return;
+            if (this.scene === 'world' && w.places.active) NL.drawPlaces(ctx, w);
             if (this.endKind === 'six-seven') {
                 NL.drawSixSevenEnding(ctx, w, this.reducedMotion);
                 return;
@@ -24,7 +25,7 @@
                 ctx.stroke();
                 ctx.restore();
             }
-            if (w.selected && this.scene === 'world') {
+            if (w.selected && this.playing) {
                 ctx.strokeStyle = '#31524770';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
@@ -41,13 +42,22 @@
             }
             w.drawList.length = 0;
             w.drawList.push(w.player);
-            for (const v of w.views.values()) {
+            const figures =
+                this.scene === 'ending' && this.endKind === 'time' && this.ending.phase !== 'dawn'
+                    ? this.ending.figures
+                    : w.views.values();
+            for (const v of figures) {
                 if (!(this.endKind === 'family' && v.data.kind === 'letter')) {
                     w.drawList.push(v);
                 }
             }
             w.drawList.sort((a, b) => a.y - b.y);
+            if (this.scene === 'ending' && this.endKind === 'time') {
+                w.drawList.splice(w.drawList.indexOf(w.player), 1);
+                w.drawList.push(w.player);
+            }
             for (const v of w.drawList) {
+                if (v.opacity <= 0) continue;
                 if (v.data?.kind === 'letter') {
                     NL.drawLetter(ctx, v, c);
                     continue;
@@ -61,7 +71,15 @@
                     0,
                     1
                 );
-                NL.drawCharacter(ctx, v, c, this.reducedMotion);
+                NL.drawCharacter(
+                    ctx,
+                    v,
+                    c,
+                    this.reducedMotion,
+                    this.scene === 'ending' && this.endKind === 'time'
+                        ? null
+                        : undefined
+                );
                 if (
                     v.state === 'farewell' &&
                     v.farewellTime >= 0 &&
@@ -88,7 +106,9 @@
                 w.family.render(ctx, this.reducedMotion);
                 return;
             }
-            const fade = 1 - NL.smooth(w.time / 0.8);
+            if (this.scene === 'ending' && this.endKind === 'time')
+                NL.drawWorldCracks(ctx, c, this.ending.opacity);
+            const fade = w.openingFade && !this.keeperStory && w.cycle.number === 1 ? 1 - NL.smooth(w.time / 0.8) : 0;
             if (fade > 0 && !this.endKind) {
                 ctx.save();
                 ctx.globalAlpha = fade;
@@ -103,10 +123,6 @@
             const c = this.c;
             if (this.scene === 'quote') {
                 this.ui['quote-screen'].style.opacity = this.quote.opacity;
-                this.ui['title-screen'].hidden =
-                    this.quote.time >= this.c.QUOTE.LANDING_FADE;
-                this.ui['title-screen'].style.opacity =
-                    1 - NL.smooth(this.quote.time / this.c.QUOTE.LANDING_FADE);
             }
             ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
             ctx.fillStyle = c.PALETTE.paper;
@@ -135,6 +151,10 @@
                 ctx.fillStyle = c.PALETTE.paper;
                 ctx.fillRect(0, 0, innerWidth, this.viewportHeight);
                 ctx.restore();
+            }
+            if (this.panel === 'instructions') {
+                const demo = this.ui['instruction-demo'].getContext('2d');
+                NL.drawMeetingLesson(demo,this.instructionDemoTime,this.reducedMotion);
             }
             this.updateHUD();
         }

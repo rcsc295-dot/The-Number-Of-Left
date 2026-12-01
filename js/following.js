@@ -33,13 +33,7 @@
                 data.follow.remaining + 5
             );
         }
-        NL.televisionHint(
-            world,
-            'following-' + data.id + '-' + data.giftedEncounters,
-            'Some company',
-            'They fall into step with you. For a while, neither of you has to walk alone.',
-            40
-        );
+        NL.keeperReaction(world, 'notice', 'following-' + data.id + '-' + data.giftedEncounters, 'They fall into step with you. For a while, neither of you has to walk alone.');
         return true;
     }
     function startFamilyWaiting(world, data) {

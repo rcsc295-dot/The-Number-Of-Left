@@ -179,6 +179,7 @@
         const message = { kind, title, text, elapsed: 0, choices: [] };
         if (world.narrative.current) world.narrative.queue.push(message);
         else world.narrative.current = message;
+        return message;
     }
     function dismissNarrative(world) {
         if (world.narrative.current?.kind === 'decision') return false;
@@ -190,12 +191,35 @@
     function updateNarrativePresentation(world, dt) {
         const current = world.narrative.current;
         if (!current) return;
-        if (current.kind !== 'decision') {
-            current.elapsed += dt;
-            if (current.elapsed >= world.c.SOCIAL.STORY_SECONDS)
-                dismissNarrative(world);
-        }
+        current.elapsed += dt;
+        if (current.kind === 'decision') {
+            if (current.elapsed >= world.c.CHOICE_SECONDS) expireNarrative(world, 'no-response');
+        } else if (current.elapsed >= (current.kind==='response' ? world.c.RESTORED_RESPONSE_SECONDS : world.c.SOCIAL.STORY_SECONDS)) dismissNarrative(world);
     }
+    function expireNarrative(world, reason) {
+        const event = world.narrative.current;
+        if (!event) return;
+        world.narrative.current = null;
+        if (event.kind === 'decision') {
+            world.narrative.history.push({ type: event.type, ids: event.ids, at: world.socialClock.time,
+                outcome: reason, actor: 'none' });
+            world.narrative.history = world.narrative.history.slice(-40);
+            for (const id of event.ids) {
+                const data = world.population.find((d) => d.id === id);
+                if (data) NL.recordInteraction(world, data, 'no-response', { event: event.type, reason });
+            }
+            if (reason === 'no-response' && event.type === 'move') {
+                const person = world.population.find((d) => d.id === event.ids[0]);
+                if (person && !NL.isBloodRelative(person)) {
+                    NL.leaveFriend(world, person, 'move', null, 0, false, 'quiet', true);
+                    NL.showNarrative(world, 'Their own decision', 'Without an answer, they decide to leave on their own.');
+                }
+            }
+        }
+        world.socialClock.nextAllowedAt = world.socialClock.time + world.c.SOCIAL.EVENT_GAP;
+        if (!world.narrative.current) world.narrative.current = world.narrative.queue.shift() || null;
+    }
+
     function narrativeBlocking(world) {
         return !!world.narrative?.current;
     }
@@ -207,6 +231,7 @@
         showNarrative,
         dismissNarrative,
         updateNarrativePresentation,
-        narrativeBlocking
+        narrativeBlocking,
+        expireNarrative
     });
 })();

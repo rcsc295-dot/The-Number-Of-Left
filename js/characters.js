@@ -28,6 +28,8 @@
             this.giftedEncounters = 0;
             this.takenEncounters = 0;
             this.relationship = 'STRANGER';
+            // Relationship identity survives absence; only a genuine Give can establish this bond.
+            this.meaningfulFriend = false;
             this.timesMet = 0;
             this.recognitionPoints = 0;
             this.recognitionLevel = 0;
@@ -347,7 +349,6 @@
         const level = data.visualStage;
         const appearance = character.visual;
         appearance.accentColor = data.colour;
-        appearance.bodyColor = config.BODY.bodyColor;
         appearance.hairType =
             level >= 3 && template ? template.hair : config.BODY.hairType;
         appearance.accessoryType =

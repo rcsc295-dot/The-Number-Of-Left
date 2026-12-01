@@ -39,6 +39,11 @@
                 farewell,
                 silent
             );
+        if (data.meaningfulFriend) {
+            world.keeper.losses++;
+            NL.keeperReaction(world, 'loss');
+        }
+        if (['conflict', 'circle_split'].includes(reason)) NL.breakFriendship(world, data, reason);
         NL.alignOpportunities(world, data);
         const departure = {
             reason,
@@ -52,11 +57,6 @@
         data.lifeStatus = irreversible ? 'closed' : 'departed';
         data.active = false;
         NL.stopFollowing(data);
-        if (world.television.current?.title === data.name)
-            world.television.current = null;
-        world.television.queue = world.television.queue.filter(
-            (item) => item.title !== data.name
-        );
         data.location = 'away';
         data.relationshipState = 'absent';
         data.absenceUntil = world.socialClock.time + world.c.SOCIAL.MIN_ABSENCE;
@@ -125,11 +125,6 @@
         NL.stopFollowing(data);
         NL.recordInteraction(world, data, 'family-relocation', departure);
         NL.recordInteraction(world, data, 'departure', departure);
-        if (world.television.current?.title === data.name)
-            world.television.current = null;
-        world.television.queue = world.television.queue.filter(
-            (item) => item.title !== data.name
-        );
         const view = world.views.get(data.id);
         if (view)
             Object.assign(view, {
@@ -266,7 +261,8 @@
         return true;
     }
     function eligibleEventTypes(world, friends = friendsInWorld(world)) {
-        const types = [];
+        if (!world.keeperReleased) return [];
+        const types = world.places.active && world.population.some(NL.isBloodRelative) ? ['life-move'] : [];
         const ordinary = friends.filter((d) => !NL.isBloodRelative(d));
         if (ordinary.length) types.push('romance');
         if (friends.length) types.push('move');
@@ -280,6 +276,7 @@
         return types;
     }
     function startFriendshipEvent(world, type, friendId = null) {
+        if (!world.keeperReleased) return false;
         if (
             world.endingTriggered ||
             world.sixSevenProgress.pending ||
@@ -287,6 +284,16 @@
             world.narrative.queue.length
         )
             return false;
+        if (type === 'life-move') {
+            if (!world.places.active) return false;
+            world.narrative.current = {
+                kind: 'decision', type, title: 'Another horizon',
+                text: 'A new life awaits you far from home.', ids: [], elapsed: 0,
+                choices: [{ id: 'go', label: 'GO' }, { id: 'stay', label: 'STAY' }]
+            };
+            world.socialClock.lastType = type;
+            return true;
+        }
         const friends = friendsInWorld(world).filter(
             (d) => type === 'move' || !NL.isBloodRelative(d)
         );
@@ -341,83 +348,16 @@
                     d.traits.includes('Impulsive')
             );
         const messages = {
-            romance: {
-                title: 'A different kind of closeness',
-                text: `${a.name} has started a romantic relationship and is here less often. They still value your friendship, but their attention is changing. ${a.traits.includes('Independent') ? 'They want room to make their own choices.' : 'They are unsure how to divide their attention.'}`,
-                choices: [
-                    [
-                        'space',
-                        'Make room for their new life',
-                        'make room for their new relationship'
-                    ],
-                    ['time', 'Ask for time together', 'ask for time together']
-                ]
-            },
-            move: {
-                title: 'Another place',
-                text: NL.isBloodRelative(a)
-                    ? `${a.name} is considering a move to another city. Your remaining meetings will be kept, but visiting each other may become less frequent. Their family connection does not depend on staying in this place.`
-                    : `${a.name} is considering a move. ${a.traits.includes('Independent') ? 'They sound certain that they need to go.' : 'They sound torn between a new start and the people here.'} Asking them to stay may not change the decision.`,
-                choices: [
-                    [
-                        'goodbye',
-                        'Spend an afternoon together',
-                        'spend a last afternoon together'
-                    ],
-                    ['stay', 'Ask them to stay', 'ask them to stay']
-                ]
-            },
-            drift: {
-                title: 'A little distance',
-                text: `${a.name} has become quieter with you. ${a.relationshipState === 'hesitant' ? 'The last departure is still unresolved.' : 'The friendship may need a different kind of attention.'} ${a.traits.includes('Reserved') ? 'They rarely ask directly for space.' : 'They have noticed the distance too.'}`,
-                choices: [
-                    ['reach', 'Reach out', 'reach out despite the distance'],
-                    ['space', 'Give them space', 'give them space']
-                ]
-            },
-            growth: {
-                title: 'Room for someone else',
-                text: `${a.name} would like you to meet someone new. ${a.traits.includes('Outgoing') ? 'They enjoy bringing people together.' : 'Sharing this part of their life takes some effort.'} Making room for another person may change the shape of your friendship.`,
-                choices: [
-                    [
-                        'welcome',
-                        'Welcome the introduction',
-                        'welcome a new connection'
-                    ],
-                    [
-                        'keep',
-                        'Keep things between you',
-                        'keep the friendship between the two of you'
-                    ]
-                ]
-            },
-            conflict: {
-                title: 'Between friends',
-                text: b
-                    ? `${a.name} and ${b.name} disagree about how the circle treats them. ${b.traits.includes('Sensitive') ? b.name + ' is sensitive to feeling dismissed.' : b.name + ' wants their concerns to be heard.'} ${vulnerable ? 'The group is already strained. They have warned that taking sides could make the whole circle leave.' : 'Taking a side may distance you from the other person; neutrality may feel like silence.'}`
-                    : '',
-                choices: [
-                    [
-                        'a',
-                        a.name
-                            ? `Support ${a.name.split(' ')[0]}`
-                            : 'Support one friend',
-                        `support ${a.name}`
-                    ],
-                    [
-                        'b',
-                        b
-                            ? `Support ${b.name.split(' ')[0]}`
-                            : 'Support the other friend',
-                        b ? `support ${b.name}` : 'remain neutral'
-                    ],
-                    [
-                        'neutral',
-                        'Stay neutral',
-                        'remain neutral in the disagreement'
-                    ]
-                ]
-            }
+            romance: { title: 'A different closeness', text: `${a.name} needs room for a new relationship. Can you give them space?`,
+                choices: [['space', 'YES', 'make room for their new relationship'], ['time', 'NO', 'ask for time together']] },
+            move: { title: 'Another place', text: `${a.name} is moving away. Would you encourage them to go?`,
+                choices: [['goodbye', 'GO', 'spend a last afternoon together'], ['stay', 'STAY', 'ask them to stay']] },
+            drift: { title: 'A little distance', text: `${a.name} has grown quieter. Will you reach out?`,
+                choices: [['reach', 'YES', 'reach out despite the distance'], ['space', 'NO', 'give them space']] },
+            growth: { title: 'Room for someone else', text: `${a.name} would like you to meet someone new.`,
+                choices: [['welcome', 'YES', 'welcome a new connection'], ['keep', 'NO', 'keep the friendship between the two of you']] },
+            conflict: { title: 'Between friends', text: `${a.name} asks you to take their side against ${b?.name}.`,
+                choices: [['a', 'YES', `support ${a.name}`], ['b', 'NO', `support ${b?.name}`]] }
         };
         const spec = messages[type];
         if (!spec) return false;
@@ -459,12 +399,32 @@
         if (event?.kind !== 'decision' || world.endingTriggered) return false;
         const choice = event.choices.find((c) => c.id === choiceId);
         if (!choice) return false;
+        if (event.type === 'life-move') {
+            world.narrative.current = null;
+            world.lastActivity = world.time;
+            world.narrative.history.push({ type: event.type, choice: choiceId, actor: 'player', at: world.socialClock.time });
+            if (choiceId === 'go') {
+                for (const data of world.population.filter(NL.isBloodRelative))
+                    NL.reduceFamilyEncounters(world, data, 'move abroad');
+                world.places.city++;
+                NL.introducePerson(world, null);
+            } else {
+                for (const data of world.population.filter((d) => d.meaningfulFriend)) NL.changeStrength(data, 3);
+            }
+            NL.showNarrative(world, 'What changes', choiceId === 'go' ?
+                'New faces become possible; time with family becomes rarer.' :
+                'You keep familiar company; this opportunity passes elsewhere.').type = event.type;
+            world.socialClock.nextAllowedAt = world.socialClock.time + world.c.SOCIAL.EVENT_GAP;
+            world.revision++;
+            return true;
+        }
         const a = world.population.find((d) => d.id === event.ids[0]),
             b = world.population.find((d) => d.id === event.ids[1]);
         if (!a || a.lifeStatus !== 'present') {
             world.narrative.current = null;
             return false;
         }
+        world.lastActivity = world.time;
         const originalStrength = a.strength;
         world.narrative.current = null; // Clear first: a second click cannot execute this decision again.
         for (const data of [a, b].filter(Boolean))
@@ -548,6 +508,7 @@
             if (choiceId === 'welcome') {
                 const data = NL.introducePerson(world, a);
                 if (data) {
+                    NL.keeperReaction(world, 'independent', 'new-circle');
                     NL.changeStrength(a, 8);
                     text = `${a.name} introduces ${data.name}. A connection from their life has become part of yours; becoming friends still takes care.`;
                 } else
@@ -555,6 +516,7 @@
                         'There is no room for an arrival right now. The introduction can wait.';
             } else {
                 NL.changeStrength(a, a.traits.includes('Outgoing') ? -6 : 5);
+                NL.keeperReaction(world, 'refusal', 'kept-circle');
                 text = `You keep the circle as it is. ${a.name} accepts the choice, though they may not feel the same way about it.`;
             }
         } else if (event.type === 'conflict' && b) {
@@ -637,8 +599,33 @@
         world.revision++;
         return true;
     }
+    function breakFriendship(world, data, cause) {
+        if (!data.meaningfulFriend || NL.isBloodRelative(data)) return false;
+        data.meaningfulFriend = false;
+        data.relationship = 'FORMER FRIEND';
+        data.relationshipState = 'broken';
+        NL.stopFollowing(data);
+        NL.recordInteraction(world, data, 'friendship-ended', { cause });
+        world.revision++;
+        return true;
+    }
+    function reduceFamilyEncounters(world, data, cause) {
+        if (!NL.isBloodRelative(data) || data.permanentlyGone || data.encountersLeft <= 1) return false;
+        const before = data.encountersLeft;
+        data.encountersLeft = Math.max(1, Math.floor(before * 0.8));
+        if (data.encountersLeft === 7) data.encountersLeft = 6;
+        NL.alignOpportunities(world, data);
+        NL.recordInteraction(world, data, 'family-distance', { cause, before, after: data.encountersLeft, actor: 'player' });
+        data.presenceFactor = 0.7;
+        const view = world.views.get(data.id);
+        if (view) { view.previousNumber = before; view.feedback = world.c.FEEDBACK_SECONDS; }
+        world.revision++;
+        return true;
+    }
     Object.assign(NL, {
         friendsInWorld,
+        breakFriendship,
+        reduceFamilyEncounters,
         leaveFriend,
         updateDepartures,
         returnFriend,

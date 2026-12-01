@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 106.47 71.98">
+  <g id="face">
+    <ellipse id="leftEye" cx="18.83" cy="40.32" rx="15.8" ry="17.95" fill="#fff3ce"/>
+    <ellipse id="rightEye" cx="88.83" cy="40.32" rx="15.8" ry="17.95" fill="#fff3ce"/>
+    <ellipse id="leftPupil" cx="18.83" cy="40.32" rx="4" ry="6" fill="#341c1c"/>
+    <ellipse id="rightPupil" cx="88.83" cy="40.32" rx="4" ry="6" fill="#341c1c"/>
+  </g>
+  <path id="leftBrow" d="M3.5,3.91q16.8,5.55,21.84,18.77" fill="none" stroke="#4d101a" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/>
+  <path id="rightBrow" d="M80.65,23.14q6.4-13.6,22.32-19.64" fill="none" stroke="#4d101a" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/>
+  <path id="mouth" d="M73.23,69.98q-18.2-9.65-37.8,0" fill="none" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+</svg>

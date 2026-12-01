@@ -2,56 +2,41 @@
 (function () {
     'use strict';
     const NL = (globalThis.NumberLeft ||= {});
-    function showFamilyWarning(world) {
-        if (!world.familyWarning.active) {
-            world.familyWarning.active = true;
-            world.familyWarning.time = 0;
-        }
-    }
-
-    function updateFamilyWarning(world, dt) {
-        const warning = world.familyWarning;
-        if (!warning.active) {
-            return;
-        }
-        warning.time += dt;
-        const timing = world.c.FAMILY_WARNING;
-        if (warning.time >= timing.FADE_IN + timing.HOLD + timing.FADE_OUT) {
-            warning.active = false;
-        }
-    }
-
-    function familyWarningOpacity(world) {
-        const timing = world.c.FAMILY_WARNING;
-        const time = world.familyWarning.time;
-        return Math.min(
-            NL.smooth(time / timing.FADE_IN),
-            1 -
-                NL.smooth(
-                    (time - timing.FADE_IN - timing.HOLD) / timing.FADE_OUT
-                )
-        );
-    }
-
     const CONTEXT_HINTS = {
-        move: 'Keep someone in your world. Click or use WASD to move closer.',
+        motivation:
+            'Every number is a future meeting. Who will you spend yours on?',
+        rebirth: 'A new world begins. What will you do with the meetings ahead?',
+        cycle: 'The world begins again. The people you know, and the time you have gathered, remain.',
+        move: 'J takes a meeting. K gives it away.',
         approach:
-            'The number is how many meetings remain. J takes one; K gives one.',
+            'J takes a future meeting with you. K gives it away.',
         passing: 'Some meetings only happen once. Who would you like to keep?',
         take: 'One meeting is yours to give with K. The television counts the meetings you collect.',
         empty: 'You cannot give what you do not hold. J takes a meeting from an ordinary stranger.',
         give: 'Help a stranger reach exactly 5 with K. A friendship can begin there.',
         friend: 'Someone can stay longer now. Open RELATIONSHIPS to discover their SELF PROFILE.',
-        family: 'Someone from your family is here. Give them time with K; their meetings cannot be taken.',
+        family: 'Family keeps count of your gifts. Give five times and they may wait for you.',
         choice: 'This is someone you chose to keep. Life continues while you decide.',
-        six: 'You saw a Six. Some numbers are clues; Seven must be made by giving to someone else.',
-        unusual: 'This one seems different.',
+        six: 'Perhaps six is waiting for seven.',
+        seven: 'Try giving someone enough meetings to reach seven.',
+        unusual: 'Give each letter enough meetings to reach five. Let them follow you.',
+        colour: 'That colour. I thought I had put it away.',
         following: 'It seems to want to stay with you.'
     };
 
+    const endingHints = new Set(['six','seven','unusual']);
+    function endingHintAvailable(w,name) {
+        if (w.rebellion.unlocked) return false;
+        if (name === 'unusual') return !w.completedEndings.has('family') &&
+            w.family.letters.some(d => !d.activated && w.views.has(d.id));
+        const six=w.views.get(w.sixSevenProgress.sixId);
+        return !w.completedEndings.has('six-seven') && !w.sixSevenProgress.figures &&
+            NL.visibleOrdinaryPerson(w,six) && (name!=='seven' || [...w.views.values()].some(v =>
+                v!==six && v.data.encountersLeft<=6 && NL.visibleOrdinaryPerson(w,v)));
+    }
     function queueContextHint(world, name) {
         const hints = world.hints;
-        if (hints.seen.has(name)) return;
+        if ((world.keeperReleased && !endingHints.has(name)) || hints.seen.has(name) || (endingHints.has(name) && !endingHintAvailable(world,name))) return;
         hints.seen.add(name);
         // Later milestones replace lessons the player has already demonstrated.
         const obsolete =
@@ -63,21 +48,26 @@
         hints.queue = hints.queue.filter((id) => !obsolete.includes(id));
         if (obsolete.includes(hints.current)) hints.current = null;
         if (
-            hints.current !== 'choice' &&
-            ['empty', 'family', 'friend', 'choice'].includes(name)
+            hints.current !== 'choice' && !endingHints.has(hints.current) &&
+            (endingHints.has(name) || ['empty', 'family', 'friend', 'choice'].includes(name))
         ) {
             if (hints.current) hints.queue.unshift(hints.current);
             hints.current = name;
             hints.time = 0;
             hints.gap = 0;
-        } else hints.queue.push(name);
+        } else if (endingHints.has(name)) hints.queue.unshift(name);
+        else hints.queue.push(name);
     }
 
     // Shared by presentation and its clock, so hidden guidance never expires unread.
     function contextHintVisible(world) {
         const name = world.hints.current;
         return (
-            !!name &&
+            (!world.keeperReleased || endingHints.has(name)) && !!name &&
+            (world.keeper.until <= world.time || (endingHints.has(name) && world.keeper.priority < 3)) &&
+            (!endingHints.has(name) || (endingHintAvailable(world,name) && !world.television.completion &&
+                (name==='unusual' || !(world.television.qualifiedUntil>world.time)))) &&
+            world.cycle.phase === 'idle' &&
             !world.endingTriggered &&
             !world.sixSevenProgress.pending &&
             (!world.narrative.current ||
@@ -92,6 +82,8 @@
 
     function updateContextHints(world, dt) {
         const hints = world.hints;
+        if (world.selected?.data.visitorColour && !hints.seen.has('colour'))
+            queueContextHint(world, 'colour');
         if (
             hints.current === 'choice' &&
             world.narrative.current?.kind !== 'decision'
@@ -99,9 +91,15 @@
             hints.current = null;
             hints.gap = 2.5;
         }
+        if (endingHints.has(hints.current) && !endingHintAvailable(world,hints.current)) {
+            if (!hints.time) hints.seen.delete(hints.current);
+            hints.current=null;
+        }
         if (contextHintVisible(world)) {
+            if (hints.current==='six' && hints.sevenReminderAt===undefined)
+                hints.sevenReminderAt=world.time+20;
             hints.time += dt;
-            if (hints.time >= world.c.CONTEXT_HINT_DURATION) {
+            if (hints.time >= (endingHints.has(hints.current) ? 7 : world.c.CONTEXT_HINT_DURATION)) {
                 hints.current = null;
                 hints.time = 0;
                 hints.gap = 2.5;
@@ -116,10 +114,7 @@
         }
     }
     Object.assign(NL, {
-        showFamilyWarning,
-        updateFamilyWarning,
-        familyWarningOpacity,
-        CONTEXT_HINTS,
+        CONTEXT_HINTS, endingHints,
         contextHintVisible,
         queueContextHint,
         updateContextHints

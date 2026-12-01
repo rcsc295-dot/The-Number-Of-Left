@@ -8,16 +8,17 @@
             name="description"
             content="The Number Left — an interactive artwork about people, recognition, and meeting again."
         />
-        <title>The Number Left · Version 2.3</title>
+        <title>The Number Left · Version 2.4</title>
         <link
             rel="icon"
-            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23eee9da'/%3E%3Ctext x='7' y='23' fill='%23233e35' font-family='serif' font-size='23'%3E0%3C/text%3E%3C/svg%3E"
+            href="assets/SVG/ui/favicon.svg"
         />
         <!-- Local styles and ordered scripts work offline without a build step. -->
         <link rel="stylesheet" href="styles/base.css" />
         <link rel="stylesheet" href="styles/panels.css" />
         <link rel="stylesheet" href="styles/guidance.css" />
         <link rel="stylesheet" href="styles/information.css" />
+        <link rel="stylesheet" href="styles/field-guide.css">
     </head>
     <body>
         <canvas
@@ -63,12 +64,12 @@
         <section id="title-screen" class="overlay" aria-labelledby="title">
             <div class="title-card">
                 <h1 id="title">THE NUMBER LEFT</h1>
-                <p class="title-objective">Keep someone in your world.</p>
                 <button id="start" class="primary">PLAY</button>
-                <p class="playing-time">
-                    playing time: approximately 5–8 minutes
-                </p>
                 <div class="menu-actions">
+                    <button id="open-background-story" class="small-button">
+                        BACKGROUND STORY
+                    </button>
+                    <button id="open-collection" class="small-button">Character Collection</button>
                     <button id="open-achievements" class="small-button">
                         ACHIEVEMENTS
                     </button>
@@ -80,6 +81,13 @@
                 </div>
             </div>
         </section>
+        <section id="character-collection" class="overlay" aria-labelledby="collection-title" hidden>
+            <div class="collection-page"><h2 id="collection-title" tabindex="-1">Character Collection</h2>
+                <button id="collection-home" class="small-button">Back to Main Menu</button><p id="character-total"></p>
+                <ul id="character-grid"></ul>
+            </div>
+        </section>
+        <aside id="character-toast" role="status" hidden>New Character Discovered!</aside>
         <section
             id="achievements-screen"
             class="overlay"
@@ -94,8 +102,28 @@
                     <p id="achievement-locked"></p>
                 </div>
                 <ul id="achievement-list"></ul>
-                <p id="achievement-storage" hidden role="status"></p>
                 <button id="achievements-home" class="primary">
+                    Return to Home
+                </button>
+            </div>
+        </section>
+        <section
+            id="background-story-screen"
+            class="overlay"
+            hidden
+            aria-labelledby="background-story-title"
+        >
+            <div class="story-card">
+                <p class="eyebrow">The Keeper</p>
+                <h2 id="background-story-title" tabindex="-1">
+                    Background Story
+                </h2>
+                <div class="story-placeholder">
+                    <p>The Keeper was the first to see how many meetings two people had left. In time he learned to move a meeting from one life to another.</p>
+                    <p>When people still left, he learned to start the world again. The sky obeyed him. The numbers obeyed him.</p>
+                    <p>There was one thing he never learned to do. He could give two people another meeting. He could never make either one want to stay.</p>
+                </div>
+                <button id="background-story-home" class="primary">
                     Return to Home
                 </button>
             </div>
@@ -111,8 +139,16 @@
                 <p id="quote-author"></p>
                 <p id="quote-source"></p>
                 <button class="small-button" id="quote-skip">
-                    Continue · click or press Enter
+                    Continue ▾
                 </button>
+            </div>
+        </section>
+        <section id="opening-question" class="overlay" hidden aria-labelledby="opening-question-title">
+            <img id="opening-keeper" src="assets/SVG/keeper/friendly.svg" alt="The Keeper" />
+            <div class="keeper-intro-copy">
+                <p class="eyebrow">The Keeper</p>
+                <h2 id="opening-question-title" aria-label="Every number is a future meeting. Take one, or give one to someone you want to keep."></h2>
+                <button id="intro-next" class="read-next" aria-label="Continue introduction" hidden>Continue ▾</button>
             </div>
         </section>
         <section
@@ -146,6 +182,8 @@
                 <h2 id="pause-title">The world can wait.</h2>
                 <button id="resume" class="primary">Resume</button>
                 <div class="menu-actions">
+                    <button class="small-button" data-panel="journal">Achievements</button>
+                    <button id="epilogue-places" class="small-button" hidden>Visit epilogue</button>
                     <button id="restart-pause" class="small-button">
                         Restart</button
                     ><button id="home-pause" class="small-button">
@@ -158,62 +196,33 @@
                 </div>
             </div>
         </section>
-        <aside
-            id="instructions-panel"
-            class="panel wide"
-            hidden
-            role="dialog"
-            aria-labelledby="instructions-title"
-        >
-            <div class="panel-head">
-                <div>
-                    <p class="eyebrow">A few things to know</p>
-                    <h2 id="instructions-title">Instructions</h2>
-                </div>
-                <button data-close-panel aria-label="Close instructions">
-                    Close ×
-                </button>
+        <dialog id="instructions-panel" class="field-guide" hidden aria-labelledby="instructions-title">
+            <h2 id="instructions-title">Meeting someone</h2>
+            <p class="guide-lead">A number is how many future meetings you have with someone.</p>
+            <div class="guide-inputs"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Walk</span></div><div><img class="mouse-icon" src="assets/SVG/ui/mouse-control.svg" alt="Mouse, left button marked"><span>Left-click a place to walk there</span></div></div>
+            <canvas id="instruction-demo" width="660" height="245" aria-label="Walk to a stranger, take one meeting, then give it to someone with four meetings to make a friend."></canvas>
+            <button id="replay-controls" class="small-button">Replay example</button>
+            <div class="guide-rules">
+              <p><kbd>J</kbd><strong>Take</strong> Approach until a person is circled. Borrow one meeting into TIME HELD.</p>
+              <p><kbd>K</kbd><strong>Give</strong> Spend one held meeting. Bring a stranger to exactly <span id="friend-rule">5</span> to become friends.</p>
+              <p id="restored-rule" hidden><kbd>Space</kbd><strong>Stay</strong> Hold beside someone for two seconds to share a meeting. J and K still work.</p>
             </div>
-            <div class="instruction-keys">
-                <span>MOVE<strong>WASD or click</strong></span
-                ><span>TAKE<strong>J</strong></span
-                ><span>GIVE<strong>K</strong></span>
+            <button class="primary guide-finish" id="instructions-finish">Enter the world</button>
+        </dialog>
+        <dialog id="battle-instructions-panel" class="field-guide" hidden aria-labelledby="battle-instructions-title">
+            <h2 id="battle-instructions-title">Facing the Keeper</h2>
+            <p class="guide-lead">Your character attacks automatically. Move to dodge attacks and collect allies.</p>
+            <div class="guide-inputs"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Dodge</span></div><div><img class="mouse-icon" src="assets/SVG/ui/mouse-control.svg" alt="Mouse, left button marked"><span>Move the pointer to steer</span></div></div>
+            <div class="combat-example" aria-label="Friendly strokes fly up. Hostile rounds fall. The player moves toward a companion.">
+              <img class="example-keeper" src="assets/SVG/keeper/tv-angry.svg" alt=""><i class="friendly-bolt"></i><i class="enemy-round"></i>
+              <img class="example-friend" src="assets/SVG/characters/person.svg" alt=""><img class="example-player" src="assets/SVG/characters/person.svg" alt="">
             </div>
-            <div class="rules">
-                <p>
-                    <strong>Keep someone in your world.</strong> Becoming
-                    friends reveals their SELF PROFILE in RELATIONSHIPS. What
-                    happens next depends on the choices you make together.
-                </p>
-                <p>
-                    Each person carries a number showing how many encounters
-                    remain.
-                </p>
-                <p>
-                    J takes one encounter from an unprotected person. Blood
-                    relatives and letter targets can receive time, but cannot be
-                    taken from.
-                </p>
-                <p>K gives one stored encounter.</p>
-                <p>
-                    When someone’s number reaches 0, they will no longer return.
-                </p>
-                <p>
-                    A successful K · Give that raises a stranger’s number to
-                    exactly
-                    <span id="friend-rule">5</span> establishes a friendship. It
-                    remains a friendship as their number changes. Spawning at 5
-                    does not count. Every four gifts separately renews temporary
-                    following.
-                </p>
-                <p><em>Some things are hidden.</em></p>
-            </div>
-            <p>
-                Click to move; WASD immediately takes over. Clicking never takes
-                or gives.<br />Release J or K before pressing again.<br />Use ⏸
-                to pause, ▶ to resume, and ? for these instructions.
-            </p>
-        </aside>
+            <div class="guide-rules"><p><strong>Automatic fire</strong> Move below Keeper to land your shots. Dodge the outlined rounds and marked beam lanes.</p>
+              <p><kbd>Space</kbd><strong>Pulse</strong> Clear nearby rounds. Stand below the television to hit it when your pulse is ready.</p>
+              <p><img class="rule-icon" src="assets/SVG/characters/person.svg" alt=""><strong>Touch a companion</strong> They join automatically, use their ability, and restore 25% of your maximum health over five seconds.</p>
+              <p><strong>Watch both bars</strong> <span class="meter-sample boss" aria-hidden="true"></span> Keeper’s CONTROL is above. <span class="meter-sample" aria-hidden="true"></span> Your CONNECTION is below. <img class="rule-icon" src="assets/SVG/ui/protection-pulse.svg" alt=""> A FAMILY shield absorbs a hit before you lose health.</p></div>
+            <button class="primary guide-finish" id="battle-instructions-finish">Start battle</button>
+        </dialog>
         <aside
             id="relationships-panel"
             class="panel wide"
@@ -259,7 +268,7 @@
         >
             <div class="panel-head">
                 <div>
-                    <p class="eyebrow">Version 2.3 · testing remote</p>
+                    <p class="eyebrow">Version 2.4 · testing remote</p>
                     <h2 id="control-title">Control Panel</h2>
                 </div>
                 <button data-close-panel aria-label="Close control panel">
@@ -267,7 +276,48 @@
                 </button>
             </div>
             <div id="developer-controls">
-                <p id="control-world"></p>
+                <details id="collection-tools"><summary>Character Collection</summary><label>Character <select id="collection-type"></select></label> <button data-collection="spawn">Meet in test world</button> <button data-collection="one">Unlock selected</button> <button data-collection="all">Unlock all</button> <button data-collection="reset">Reset collection</button></details>
+                <section id="story-console" aria-label="Full narrative demonstration">
+                    <fieldset id="story-shortcuts"><legend>Narrative previews</legend>
+                        <button data-guide="instructions">General instructions</button><button data-guide="battle-instructions">Battle instructions</button>
+                        <label>Scene <select id="story-segment">
+                            <optgroup label="False ending and revelation"><option value="assistance">Keeper assistance</option><option value="universe">Universe → playable rebellion</option><option value="credits">False credits</option><option value="interrupt">Interrupt the title</option><option value="revelation">The truth</option></optgroup>
+                            <optgroup label="Anger and rebellion"><option value="rebellion">Seven seconds of anger</option><option value="wrath">Maximum anger</option><option value="punishment">World collapse</option><option value="transform">Television transformation</option></optgroup>
+                            <optgroup label="True ending"><option value="victory">Cooperative victory</option><option value="expand">Black expansion</option><option value="recreation">Re-Creation</option><option value="quote">Keeper quotation</option><option value="restored">Restored world</option></optgroup></select></label>
+
+                        <button data-story="preview">Preview selected scene</button>
+                    </fieldset>
+                    <fieldset id="battle-settings"><legend>Boss battle</legend>
+                        <label>Starting phase <select id="story-jump"></select></label>
+                        <label><input type="checkbox" data-reward="family">Family shield</label>
+                        <label><input type="checkbox" data-reward="six-seven">Six Seven support</label>
+                        <label><input type="checkbox" data-reward="time" checked>Universe pulse</label>
+                        <button class="primary" data-story="battle">PLAY BOSS BATTLE</button>
+                        <div id="battle-tools" hidden>
+                            <output id="battle-diagnostics"></output>
+                            <label>Keeper HP in current phase <input id="battle-hp" type="number" min="0" max="600" value="550"></label><button data-combat="set-hp">Set Keeper HP</button>
+                            <label>Player HP <input id="battle-life" type="number" min="0" step="1"></label><button data-combat="set-life">Set player HP</button>
+                            <button data-combat="reset-life">Restore full HP</button>
+                            <button data-combat="heal-preview">Preview healing · fresh battle</button>
+                            <button data-combat="heal-overlap">Preview queued healing · fresh battle</button>
+                            <button data-combat="player-shot">Test shot at screen</button><button data-combat="enemy-shot">Test incoming round</button><button data-combat="hit">Apply hit</button><button data-combat="shield">Restore FAMILY test shield</button>
+                            <label>Companion ability <select id="skill-preview"></select></label><button data-combat="ability">Test selected ability</button>
+                            <button data-combat="recruit">Recruit this companion</button><button data-combat="threshold">Reach phase threshold</button>
+                            <button data-combat="defeat">Preview defeat</button><button data-combat="victory">Preview final hit</button>
+                        </div>
+                    </fieldset>
+                    <fieldset><legend>Demo playback and recovery</legend>
+                        <label>Speed <select id="story-speed"><option value="quick">Quick</option><option value="standard" selected>Standard</option></select></label>
+                        <label><input type="checkbox" id="story-auto" checked>Continue after final quotation</label>
+                        <button data-story="play">Play Full Narrative Demo</button>
+                        <div id="story-transport" hidden><output id="story-status"></output>
+                            <button data-story="pause">Pause</button><button data-story="resume">Resume</button>
+                            <button data-story="restart">Restart preview</button>
+                            <button data-story="restore">Exit and restore world</button>
+                        </div>
+                    </fieldset>
+                </section>
+                <p id="control-world"></p><button data-dev="restore-world" id="leave-test-world" hidden>Exit test world and restore playthrough</button>
                 <div id="character-selection">
                     <label class="sr-only" for="selected-person"
                         >Selected character</label
@@ -298,7 +348,7 @@
             </div>
             <p>
                 <strong>The Number Left</strong><br />Created by Haoyu Chen.<br />Version
-                2.3 · October 2026
+                2.4 · November 2026
             </p>
             <p>
                 Character and world architecture informed by
@@ -340,15 +390,11 @@
                 id="tv-screen"
                 tabindex="0"
                 role="region"
-                aria-label="Television narrative"
+                aria-label="Ending status"
             >
-                <div class="information-meta">
-                    <span id="collection-tracker" hidden
-                        >COLLECTED <b id="collection-number">0</b> /
-                        <span id="collection-goal">50</span></span
-                    ><span>THE PEOPLE WE KEEP</span>
-                </div>
-                <h2 id="information-title">The people who remain</h2>
+                <img id="story-face" src="assets/SVG/keeper/tv-angry.svg" alt="The Keeper on television" hidden>
+                <div class="information-meta" hidden>ENDINGS</div>
+                <h2 id="information-title">Endings discovered</h2>
                 <div
                     id="six-seven-scoreboard"
                     hidden
@@ -358,13 +404,9 @@
                     ><span aria-hidden="true">/</span
                     ><span id="score-seven">?</span>
                 </div>
-                <p id="information-text" role="status" aria-live="polite"></p>
-                <div id="information-actions"></div>
-                <div id="environment-actions" aria-label="Visit a place">
-                    <button data-place="car">Car</button
-                    ><button data-place="house">Home</button
-                    ><button data-place="city">Different city</button>
-                </div>
+                
+
+
             </div>
             <div class="tv-stand" aria-hidden="true"></div>
         </section>
@@ -372,14 +414,6 @@
             <button id="demo-skip" class="small-button">
                 Skip demonstration · Enter
             </button>
-        </div>
-        <aside id="family-warning" hidden role="status" aria-live="polite">
-            <p>This time cannot be taken.</p>
-            <p>Try giving a meeting instead.</p>
-        </aside>
-        <div id="nearby-controls" hidden>
-            <span id="nearby-take">J · Take</span
-            ><span id="nearby-give">K · Give</span>
         </div>
         <div id="hint" role="status" aria-live="polite"></div>
         <pre id="debug" hidden></pre>
@@ -398,20 +432,68 @@
                 <small id="held-unit"></small>
             </div>
         </footer>
-        <aside id="context-hint" hidden role="status">
+        <aside id="context-hint" hidden aria-labelledby="keeper-name">
             <img
-                class="keeper"
-                src="assets/ui/keeper.svg"
+                id="guide-face" class="keeper"
+                src="assets/SVG/keeper/keeper.svg"
                 width="76"
                 height="100"
                 alt=""
             />
+            <div id="anger-meter" hidden>ANGER <progress id="anger-value" max="100" value="0"></progress> <span id="anger-percent">0%</span></div>
             <div class="keeper-message">
-                <span class="keeper-name">THE KEEPER</span>
-                <p id="context-text"></p>
+                <span class="keeper-name" id="keeper-name">THE KEEPER</span>
+                <strong id="keeper-pair" hidden>? / 7</strong>
+                <p id="context-text" role="status" aria-live="polite"></p>
+                <div id="information-actions" hidden></div>
+                <div id="environment-actions" hidden aria-label="Visit a place">
+                    <button data-place="car">Car</button
+                    ><button data-place="house">Home</button
+                    ><button data-place="city">Different city</button>
+                </div>
             </div>
             <button id="context-close" aria-label="Dismiss hint">×</button>
         </aside>
+        <span id="keeper-transfer" hidden></span>
+        <button id="revelation-dialogue" hidden title="Click or press Enter to read or advance">
+            <span id="revelation-speaker"></span><span id="revelation-line"></span><small id="dialogue-next">Click or Enter to continue</small>
+        </button>
+        <img id="memory-keeper" alt="The Keeper" hidden>
+        <div id="keeper-caption" hidden><strong id="keeper-heading"></strong><p id="keeper-line"></p></div>
+        <div id="boss-meter" hidden>
+            <span>The Keeper</span><strong id="boss-control"></strong><progress id="boss-hp" aria-label="Keeper control"></progress>
+        </div>
+        <div id="player-meter" hidden>
+            <div class="connection-gauge">
+                <div><label for="player-hp">PLAYER CONNECTION</label> <strong id="player-percent"></strong></div>
+                <progress id="player-hp"></progress>
+                <span id="recovery-status" role="status"></span>
+            </div>
+            <div id="skill-icons" aria-label="Companion abilities"></div><div class="combat-keys"><span id="combat-resources"></span></div>
+        </div>
+        <dialog id="connection-card" aria-labelledby="connection-name">
+            <small>NEW CONNECTION</small>
+            <div class="connection-heading"><span id="connection-icon"></span><div><h2 id="connection-name"></h2><p id="connection-identity"></p></div></div>
+            <p id="connection-effect"></p><p class="healing-note">Restores 25% health over 5 seconds.</p>
+            <button class="read-next" id="connection-next" aria-label="Continue battle">Continue ▾</button>
+        </dialog>
+        <section id="battle-loss" role="dialog" aria-labelledby="battle-loss-title" hidden>
+            <h2 id="battle-loss-title" tabindex="-1">CONNECTION LOST</h2>
+            <button id="battle-retry" class="primary">RETRY BATTLE</button>
+            <button id="battle-start-over" class="small-button">START OVER</button>
+        </section>
+        <div id="keeper-night" hidden><blockquote id="keeper-words"></blockquote><cite id="keeper-credit" hidden>— The Keeper</cite><section id="world-closure" aria-labelledby="closure-title" hidden>
+            <h2 id="closure-title">Now, this world is yours.</h2>
+            <p>Choose who walks beside you.</p><p>Keep those you love, forever.</p>
+            <p>No one can control your fate or tear you apart again.</p>
+            <button id="enter-your-world" class="primary" hidden>ENTER YOUR WORLD</button>
+        </section><button id="keeper-continue" hidden>Continue</button></div>
+        <div id="cycle-veil" hidden aria-hidden="true"></div>
+        <section id="universe-caption" hidden aria-labelledby="universe-title">
+            <h2 id="universe-title">I Am the Universe</h2>
+            <p id="universe-phase" role="status"></p>
+        </section>
+        <aside id="discovery-toast" hidden role="status"><i class="achievement-icon"></i><div><small>Achievement unlocked</small><strong></strong><span></span></div></aside>
         <div id="announcement" class="sr-only" aria-live="polite"></div>
         <noscript
             ><p id="fallback">
@@ -430,11 +512,19 @@
         <script defer src="js/hints.js"></script>
         <script defer src="js/family.js"></script>
         <script defer src="js/recurrence.js"></script>
+        <script defer src="js/world-cycle.js"></script>
         <script defer src="js/endings.js"></script>
         <script defer src="js/six-seven.js"></script>
         <script defer src="js/rendering.js"></script>
         <script defer src="js/opening.js"></script>
         <script defer src="js/developer.js"></script>
+        <script defer src="js/keeper-temper.js"></script>
+        <script defer src="js/forgotten-six.js"></script>
+        <script defer src="js/companion-abilities.js"></script>
+        <script defer src="js/keeper-attacks.js"></script>
+        <script defer src="js/confrontation-stage.js"></script>
+        <script defer src="js/keeper-story.js"></script>
+        <script defer src="js/character-collection.js"></script>
         <script defer src="js/game.js"></script>
         <script defer src="js/interface.js"></script>
         <script defer src="js/controls.js"></script>

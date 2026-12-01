@@ -1,280 +1,187 @@
-// TELEVISION — one priority stack: completed pair, major narrative, discovery, ordinary company.
-(function () {
+// One presentation pass owns the ending screen and the Keeper's conversation.
+(function (NL) {
     'use strict';
-    const NL = (globalThis.NumberLeft ||= {});
-    function initializeTelevision(world) {
-        world.television = {
-            collectionUnlocked: false,
-            protectedTakeUntil: 0,
-            current: null,
-            queue: [],
-            seen: new Set()
-        };
+    function initializeTelevision(w) {
+        w.television = {collectionUnlocked:false, protectedTakeUntil:0, familyUntil:0, lettersSeen:new Set()};
     }
-    function televisionHint(
-        world,
-        id,
-        title,
-        text,
-        priority = 50,
-        scoreboard = null
-    ) {
-        const tv = world.television;
-        if (tv.seen.has(id)) return;
-        tv.seen.add(id);
-        if (scoreboard) {
-            if (tv.current?.scoreboard) tv.current = null;
-            tv.queue = tv.queue.filter((item) => !item.scoreboard);
-        }
-        const item = {
-            id,
-            title,
-            text,
-            priority,
-            scoreboard,
-            elapsed: 0,
-            duration: scoreboard ? Infinity : 7
-        };
-        if (!tv.current) tv.current = item;
-        else if (priority > tv.current.priority) {
-            tv.queue.unshift(tv.current);
-            tv.current = item;
-        } else tv.queue.push(item);
-        tv.queue = tv.queue.slice(0, 6);
+    function protectedTakeHint(w, data) {
+        if (w.time < w.television.protectedTakeUntil) return;
+        w.television.protectedTakeUntil = w.time + w.c.FAMILY_AVAILABILITY.TAKE_HINT_COOLDOWN;
+        NL.keeperReaction(w,'notice',null, NL.isBloodRelative(data) ?
+            'Their meetings are a gift. You can give one back.' : 'This time can only be given.');
     }
-    function dismissTelevision(world) {
-        world.television.current = world.television.queue.shift() || null;
+    function familyDiscovery(w,data,activated=false) {
+        if (data.kind !== 'letter' || w.completedEndings.has('family')) return;
+        const tv=w.television;
+        if (!activated) NL.queueContextHint(w,'unusual');
+        if (!activated && tv.lettersSeen.has(data.letter)) return;
+        tv.lettersSeen.add(data.letter);
+        tv.familyUntil=w.time+7;
+        if (activated) tv.qualifiedUntil=tv.familyUntil;
     }
-    function updateTelevision(world, dt) {
-        const item = world.television.current;
-        if (item) {
-            item.elapsed += dt;
-            if (item.elapsed >= item.duration) dismissTelevision(world);
-        }
-    }
-    function protectedTakeHint(world, data) {
-        const tv = world.television;
-        if (world.time < tv.protectedTakeUntil) return;
-        tv.protectedTakeUntil =
-            world.time + world.c.FAMILY_AVAILABILITY.TAKE_HINT_COOLDOWN;
-        televisionHint(
-            world,
-            'protected-take-' + world.time,
-            'Time to give',
-            NL.isBloodRelative(data)
-                ? 'You cannot take time from those who gave you so much. Perhaps you should give some of yours.'
-                : 'This time cannot be taken. Try giving a meeting instead.',
-            70
-        );
-        if (data.kind === 'letter') NL.showFamilyWarning(world);
-    }
-    function familyDiscovery(world, data, activated = false) {
-        if (data.kind !== 'letter') return;
-        if (data.id === 'letter-F' && !activated)
-            televisionHint(
-                world,
-                'family-first',
-                'F…',
-                'A single letter. It seems to be waiting for something.',
-                65
-            );
-        if (!activated) return;
-        const index = world.family.letters.indexOf(data),
-            clues = [
-                ['F · A', 'Another letter may find its way here.'],
-                ['F · A · M', 'There seems to be a connection between them.'],
-                [
-                    'Father and Mother…',
-                    'The first letters begin to sound like a sentence.'
-                ],
-                ['…I…', 'Something remains to be said.'],
-                ['…Love…', 'The sentence is almost here.'],
-                ['Father and Mother, I love you.', '']
-            ];
-        if (index >= 0)
-            televisionHint(
-                world,
-                'family-' + index,
-                clues[index][0],
-                clues[index][1],
-                65
-            );
-    }
-    function routineMessage(world) {
-        if (world.television.collectionUnlocked)
-            return {
-                title: 'Collected opportunities',
-                text: '',
-                scoreboard: [
-                    String(world.collectedIds.size),
-                    String(world.c.COLLECTION_THRESHOLD)
-                ]
-            };
-        return {
-            title: 'Keep someone in your world',
-            text: 'Each number is a meeting left. Take with J, give with K. Help a stranger reach 5 to begin a friendship.'
-        };
+    function updateTelevision(w) {
+        const tv = w.television;
+        if (tv.completion && tv.completion.until<=w.time) tv.completion=null;
     }
     function renderInformationPanel(game) {
-        const w = game.world,
-            panel = game.ui['information-panel'];
-        panel.hidden = game.scene !== 'world' || !w;
-        if (panel.hidden) return;
-        const major = w.narrative.current,
-            pending = w.sixSevenProgress.pending;
-        const relative = w.selected?.data;
-        const family = NL.isBloodRelative(relative)
-            ? {
-                  title: relative.familyRole || 'Relative',
-                  text: relative.selfProfile
-              }
-            : null;
-        // Family identity is contextual, not a timed or gift-unlocked notification.
-        const hint = family ? null : w.television.current;
-        const hintText = family
-            ? family.title + ': ' + family.text
-            : hint?.text || '';
-        const pair = w.sixSevenProgress;
-        const candidate = w.views.get(pair.sevenId);
-        const content =
-            major ||
-            (pair.sixId
-                ? {
-                      title: 'Two people. Two numbers.',
-                      // Short hints share the screen below the live numbers, without hiding their changes.
-                      text: pending ? '' : hintText,
-                      scoreboard: [
-                          '6',
-                          pending
-                              ? '7'
-                              : candidate
-                                ? String(candidate.data.encountersLeft)
-                                : '?'
-                      ]
-                  }
-                : family || hint || routineMessage(w));
-        // Keep unestablished identities anonymous even in a connected group's consequence.
-        // Only presentation text changes; saved identities and history remain intact.
-        const anonymousNames = w.population
-            .filter(
-                (person) =>
-                    person.relationship !== 'FRIEND' &&
-                    !NL.isBloodRelative(person)
-            )
-            .map((person) => person.name);
-        const message = { ...content };
-        for (const name of anonymousNames) {
-            message.title = message.title.replaceAll(name, 'Someone');
-            message.text = message.text.replaceAll(name, 'someone');
+        const ui = game.ui, w = game.world, story = game.keeperStory;
+        const cinematic = story && !['rebellion','restored','assistance'].includes(story.phase);
+        NL.renderKeeperStory(game);
+        const ordinary = game.scene === 'world' && w?.cycle.phase === 'idle' && !cinematic;
+        const panel = ui['information-panel'];
+        if (!cinematic) panel.hidden = !ordinary;
+        if (ordinary) {
+            const tv = w.television, pair = w.sixSevenProgress;
+            let title = '', left = '', right = '', letters = '';
+            const cue=NL.contextHintVisible(w) && w.hints.current;
+            // Committed endings precede brief status changes, then live clues and the default counter.
+            if (pair.pending || pair.figures) { left='6'; right='7'; }
+            else if (tv.completion) title=tv.completion.text;
+            else if (!w.keeperReleased && (cue==='six' || cue==='seven')) { left='6'; right='?'; }
+            else if (!w.completedEndings.has('family') && (tv.familyUntil>w.time || cue==='unusual')) {
+                letters=Array.from(NL.FAMILY_LETTERS,letter=> w.family.letters.some(d=>d.letter===letter && d.activated)
+                    ? 'qualified' : tv.lettersSeen.has(letter) ? 'discovered' : 'undiscovered').join(' ');
+            } else if (!w.keeperReleased) {
+                left=String(NL.collectionScore(w)); right=String(w.c.COLLECTION_THRESHOLD);
+            } else {
+                const hints=[];
+                if(!w.completedEndings.has('family'))hints.push('Find the letters of FAMILY. Give each enough meetings to reach five and follow you.');
+                if(!w.completedEndings.has('six-seven'))hints.push(pair.sixId?'Six is here. Give a different person enough meetings to reach seven.':'Find someone with six meetings. Give a different person enough to reach seven.');
+                title=hints.length?hints[Math.floor((w.time-w.restoredAt)/9)%hints.length]:'Endings discovered · '+NL.ENDING_DEFINITIONS.filter(e=>w.completedEndings.has(e.id)).length+' / '+NL.ENDING_DEFINITIONS.length;
+            }
+            const signature = [title,left,right,letters].join('|');
+            if (game.informationSignature !== signature) {
+                game.informationSignature = signature;
+                panel.dataset.mode = left ? 'scoreboard' : 'ending-status';
+                const heading=ui['information-title'];
+                heading.classList.toggle('family-status',!!letters);
+                heading.textContent=title;
+                heading.removeAttribute('aria-label');
+                if (letters) {
+                    const states=letters.split(' ');
+                    heading.setAttribute('aria-label',states.map((state,i)=>NL.FAMILY_LETTERS[i]+' '+state).join(', '));
+                    for (const [i,state] of states.entries()) {
+                        const symbol=document.createElement('span');
+                        symbol.textContent=NL.FAMILY_LETTERS[i];
+                        symbol.dataset.state=state;
+                        heading.append(symbol);
+                    }
+                }
+                ui['information-title'].hidden=!!left;
+                ui['score-six'].textContent=left;
+                ui['score-seven'].textContent=right;
+                ui['six-seven-scoreboard'].hidden=!left;
+                ui['six-seven-scoreboard'].setAttribute('aria-label',left+' / '+right);
+                panel.querySelector('.information-meta').hidden=!!left;
+            }
         }
-        const mode =
-            major?.kind ||
-            (message.scoreboard
-                ? 'scoreboard'
-                : hint
-                  ? 'discovery'
-                  : 'ordinary');
-        panel.dataset.mode = mode;
-        game.ui['collection-tracker'].hidden = true;
-        game.ui['collection-number'].textContent = w.collectedIds.size;
-        game.ui['collection-goal'].textContent = w.c.COLLECTION_THRESHOLD;
-        if (
-            game.ui['information-title'].textContent !== message.title ||
-            game.ui['information-text'].textContent !== message.text
-        ) {
-            game.ui['information-title'].textContent = message.title;
-            game.ui['information-text'].textContent = message.text;
-            game.ui['tv-screen'].scrollTop = 0;
-        }
-        const board = game.ui['six-seven-scoreboard'];
-        board.hidden = !message.scoreboard;
-        panel.querySelector('.information-meta').hidden = !!message.scoreboard;
-        game.ui['information-title'].hidden = !!message.scoreboard;
-        game.ui['information-text'].hidden =
-            !!message.scoreboard && !message.text;
-        game.ui['information-actions'].hidden = !!message.scoreboard;
-        if (message.scoreboard) {
-            game.ui['score-six'].textContent = message.scoreboard[0];
-            game.ui['score-seven'].textContent = message.scoreboard[1];
-            board.setAttribute('aria-label', message.scoreboard.join(' / '));
-        }
-        const signature =
-            mode +
-            '|' +
-            (major?.type || (family && relative.id) || hint?.id || '') +
-            '|' +
-            (major?.ids?.join(',') || '') +
-            '|' +
-            (major?.choices?.map((c) => c.id).join(',') || '');
-        if (game.informationSignature !== signature) {
-            const actions = game.ui['information-actions'];
+        const event = ordinary && w.narrative.current;
+        // A place opens only by explicit activation of the nearby invitation.
+        const nearby = ordinary && w.places.active && !event && !w.sixSevenProgress.pending &&
+            w.places.markers.find(p => NL.distance(w.player,p) <= w.c.INTERACTION_RADIUS &&
+                w.time-(w.places.lastUsed[p.id] ?? -Infinity) >= w.c.ENVIRONMENT_EVENT_COOLDOWN);
+        const visible = !game.frozen && (!game.panel || game.panel==='control') &&
+            (ordinary && (!w.keeperReleased || event || nearby || w.restoredTutorial));
+        const card=ui['context-hint'], actions=ui['information-actions'];
+        card.hidden=!visible;
+        card.classList.toggle('restored-context',!!w?.keeperReleased);
+        const current = visible && event || null;
+        if (game.displayedEvent !== current) {
+            game.displayedEvent=current;
             actions.replaceChildren();
-            if (major?.kind === 'decision')
-                for (const choice of major.choices) {
-                    const b = document.createElement('button');
-                    b.type = 'button';
-                    b.dataset.choice = choice.id;
-                    let label = choice.label;
-                    for (const name of anonymousNames)
-                        label = label.replaceAll(name, 'someone');
-                    b.textContent = label;
+            game.eventLine='';
+            if (current) {
+                let text=current.text;
+                for (const person of w.population)
+                    if (person.name && person.relationship==='STRANGER' && !NL.isBloodRelative(person))
+                        text=text.replaceAll(person.name,'someone');
+                game.eventLine=current.kind==='decision' ? text : text.match(/^.*?[.!?](?:\s|$)/)?.[0].trim() || text;
+                for (const choice of current.choices) {
+                    const b=document.createElement('button');
+                    b.type='button'; b.dataset.choice=choice.id; b.textContent=choice.label;
                     actions.append(b);
                 }
-            else if (!message.scoreboard && (major || hint)) {
-                const b = document.createElement('button');
-                b.type = 'button';
-                if (major) b.dataset.dismissNarrative = 'true';
-                else b.dataset.dismissTelevision = 'true';
-                b.textContent = 'Continue';
-                actions.append(b);
             }
-            game.informationSignature = signature;
+            actions.hidden=!actions.childElementCount;
         }
-        const places = w.places.markers;
-        game.ui['environment-actions'].hidden =
-            !places.length ||
-            !!major ||
-            !!pair.sixId ||
-            !!hint ||
-            (!!game.panel && game.panel !== 'control');
-        for (const button of game.ui['environment-actions'].querySelectorAll(
-            '[data-place]'
-        ))
-            button.hidden = !places.some(
-                (place) => place.id === button.dataset.place
-            );
+        card.classList.toggle('outcome-leaving',current?.kind==='response' && current.elapsed>=w.c.RESTORED_RESPONSE_SECONDS-.4);
+        if (!visible) return;
+        card.classList.toggle('anger-walk',story?.phase==='rebellion');
+        const dock=w.keeper.dock||0;
+        const crowdedCorner=story?.phase!=='rebellion' && ((dock===2 && game.panel==='control') || (dock===0 && innerHeight<700));
+        card.dataset.dock=['bottom-left','top-left','top-right'][crowdedCorner?1:dock];
+        const k=w.keeper, warning=w.time<k.until;
+        const hint=ordinary && NL.contextHintVisible(w) && NL.CONTEXT_HINTS[w.hints.current];
+        const endingHint=!w.keeperReleased && hint && NL.endingHints.has(w.hints.current);
+        let line = game.eventLine || (endingHint ? hint : w.keeperReleased ? '' : warning ? k.line : hint || '');
+        if(w.restoredTutorial && !event && !nearby)line='The count is yours now. J and K still transfer meetings. Hold Space beside someone to spend time together.';
+        ui['keeper-pair'].hidden=!!game.eventLine || !endingHint || w.hints.current==='unusual';
+        ui['environment-actions'].hidden=!nearby;
+        for (const button of ui['environment-actions'].children)
+            button.hidden=button.dataset.place!==nearby?.id;
+        const count = w.population.reduce((n,d)=>n+Number(!d.permanentlyGone && (d.meaningfulFriend || d.follow.remaining>0)),0);
+        const level=k.anger>=85?7:k.anger>=68?8:k.anger>=50?6:k.anger>=35?4:k.anger>=25?3:Math.min(2,count);
+        const face=warning && k.face?k.face:NL.keeperMoods[w.keeperMoodOverride ?? level].face;
+        if (card.dataset.face!==face) {
+            card.dataset.face=face;
+            ui['guide-face'].src='assets/SVG/keeper/'+face+'.svg';
+        }
+        // After Re-Creation, decisions still have a home without bringing the defeated Keeper back.
+        ui['guide-face'].hidden=!!w.keeperReleased;
+        const place=w.keeperReleased && (nearby || (current?.type?.startsWith('place-') && w.places.markers.find(p=>'place-'+p.id===current.type)));
+        const speaker=w.keeperReleased && (place || w.views.get(current?.ids?.[0]) || current?.anchor);
+        if(w.keeperReleased){
+            const anchor=speaker || w.player;
+            card.style.setProperty('--context-x', (game.offsetX+anchor.x*game.scale)+'px');
+            card.style.setProperty('--context-y', (game.offsetY+anchor.y*game.scale+20)+'px');
+        }
+        const name=ui['keeper-name'], label=w.keeperReleased?(place?.label || current?.title || 'A message'):'THE KEEPER';
+        if (name.textContent!==label) name.textContent=label;
+        ui['context-close'].hidden=current?.kind==='response' || (!current && (!hint || warning));
+        if(w.restoredTutorial && !event && !nearby)ui['context-close'].hidden=false;
+        ui['context-close'].setAttribute('aria-label',current?.kind==='decision'?'Leave question unanswered':'Dismiss message');
+        if(story?.phase==='rebellion')line=k.line;
+        if (ui['context-text'].textContent!==line) ui['context-text'].textContent=line;
+        card.classList.toggle('speaking',!!line || !!nearby);
     }
     function bindInformationPanel(game) {
-        game.ui['information-actions'].addEventListener('click', (event) => {
-            const b = event.target.closest('button');
-            if (
-                !b ||
-                !game.world ||
-                game.paused ||
-                (game.panel &&
-                    !['control', 'relationships'].includes(game.panel))
-            )
-                return;
-            if (b.dataset.choice) {
-                if (game.world.narrative.current?.type?.startsWith('place-'))
-                    NL.resolvePlaceChoice(game.world, b.dataset.choice);
-                else NL.resolveFriendshipChoice(game.world, b.dataset.choice);
-            } else if (b.dataset.dismissNarrative)
-                NL.dismissNarrative(game.world);
-            else if (b.dataset.dismissTelevision) dismissTelevision(game.world);
+        const card=game.ui['context-hint'];
+        card.addEventListener('click',event=>{
+            const button=event.target.closest('button');
+            if (!button || button.disabled || card.hidden || button.closest('[hidden]') || game.frozen) return;
+            const w=game.world, story=game.keeperStory, active=w.narrative.current;
+            if (button.dataset.place) {
+                if (!game.playing || !NL.openPlace(w,button.dataset.place)) return;
+            } else if (game.displayedEvent && active===game.displayedEvent) {
+                if (button.dataset.choice) {
+                    const resolve=active.type.startsWith('place-') ? NL.resolvePlaceChoice : NL.resolveFriendshipChoice;
+                    const previousQueue=w.keeperReleased ? new Set(w.narrative.queue) : null;
+                    const speaker=w.views.get(active.ids[0]) || w.player;
+                    const anchor={x:speaker.x,y:speaker.y};
+                    if(resolve(w,button.dataset.choice) && w.keeperReleased){
+                        const messages=[w.narrative.current,...w.narrative.queue].filter(Boolean);
+                        const outcomes=messages.filter(m=>m.kind==='story' && !previousQueue.has(m));
+                        const reply=outcomes.at(-1);
+                        if(reply){
+                            // A group move can produce several descriptions of one choice.
+                            // Keep unrelated queued events and show the final outcome once.
+                            w.narrative.queue=messages.filter(m=>!outcomes.includes(m));
+                            w.narrative.current=reply;
+                            Object.assign(reply,{kind:'response',ids:active.ids,anchor,elapsed:0});
+                            reply.type ||= active.type;
+                        }
+                        w.restoredTutorial=false;
+                    }
+                } else if (active.kind==='decision') NL.expireNarrative(w,'cancelled');
+                else NL.dismissNarrative(w);
+            } else if (button.id==='context-close' && !active) {
+                w.restoredTutorial=false;
+                w.hints.current=null; w.hints.time=0; w.hints.gap=2.5;
+            } else return;
             game.input.releaseAll();
             renderInformationPanel(game);
             game.canvas.focus();
         });
     }
-    Object.assign(NL, {
-        initializeTelevision,
-        televisionHint,
-        dismissTelevision,
-        updateTelevision,
-        protectedTakeHint,
-        familyDiscovery,
-        renderInformationPanel,
-        bindInformationPanel
-    });
-})();
+    Object.assign(NL,{initializeTelevision,updateTelevision,protectedTakeHint,familyDiscovery,renderInformationPanel,bindInformationPanel});
+})(globalThis.NumberLeft);

@@ -211,7 +211,7 @@
         }
     }
     Object.assign(NL, {
-        FIRST_NAMES,
+        FAMILY_INTRODUCTIONS, FIRST_NAMES,
         LAST_NAMES,
         TRAITS,
         recordInteraction,

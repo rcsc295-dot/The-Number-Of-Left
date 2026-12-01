@@ -224,6 +224,10 @@ body:has(#instructions-panel:not([hidden]), #credits-panel:not([hidden]))
 #control-panel .control-grid button {
     padding: 6px;
 }
+#control-panel .control-grid button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
 #control-panel #selected-person,
 #control-panel .control-inputs input {
     padding: 7px;
@@ -261,4 +265,20 @@ body:has(#instructions-panel:not([hidden]), #credits-panel:not([hidden]))
     top: -24px;
     background: #f1eddf;
     z-index: 1;
+}
+
+#background-story-screen {
+    overflow-y: auto;
+    padding: 36px 24px;
+}
+.story-card {
+    width: min(640px, 100%);
+    margin: auto;
+}
+.story-placeholder {
+    text-align: left;
+    font:
+        16px/1.8 Georgia,
+        serif;
+    margin: 26px 0 32px;
 }

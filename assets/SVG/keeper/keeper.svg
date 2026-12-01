@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 336" role="img" aria-labelledby="title desc">
+  <title id="title">The Keeper</title>
+  <desc id="desc">A gentle television-headed guide in a green cloak, with a star clasp.</desc>
+  <!-- Original vector drawing made for The Number Left from the user's approved Keeper reference.
+       Direct SVG artwork, not an Illustrator export. No imported game artwork or animation. -->
+  <g stroke="#293f32" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <g id="feet" fill="#293f32">
+      <path d="M99 302v18q0 12 12 12t12-12v-18z"/>
+      <path d="M135 302v18q0 12 12 12t12-12v-18z"/>
+    </g>
+    <g id="cloak">
+      <path d="M93 197 53 294q16 23 75 23t75-23l-40-97z" fill="#3c5543"/>
+      <path d="m60 276-7 18q16 23 75 23t75-23l-7-18q-24 20-68 20t-68-20z" fill="#adbd9a"/>
+      <path d="m119 215-16 101q25 4 50 0l-16-101z" fill="#d4d8b6"/>
+      <path d="m92 195-18 29q16 15 48 3l6-15 6 15q32 12 48-3l-18-29z" fill="#adbd9a"/>
+      <circle cx="128" cy="217" r="17" fill="#dce0c1"/>
+      <path d="M128 205q-2 10-11 12 9 2 11 12 2-10 11-12-9-2-11-12" fill="#293f32" stroke="none"/>
+    </g>
+    <g id="antenna" fill="#293f32">
+      <path d="m110 61-27-28m51 27 23-43" fill="none" stroke-width="7"/>
+      <circle cx="80" cy="30" r="9"/>
+      <circle cx="158" cy="14" r="9"/>
+      <path d="M99 66a27 27 0 0 1 54 0z"/>
+    </g>
+    <g id="television">
+      <path d="M49 65q79-7 158 0 29 3 31 33 4 37 0 72-2 28-31 30-79 6-158 0-29-2-31-30-4-35 0-72 2-30 31-33z" fill="#b9bcb5"/>
+      <path d="M55 82q60-6 121 0 22 3 23 26 3 25 0 50-1 22-23 25-61 6-121 0-22-3-23-25-3-25 0-50 1-23 23-26z" fill="#a9bfa7"/>
+      <path d="M57 96q59-7 117-1" fill="none" stroke="#c5d2bb" stroke-width="3"/>
+      <g id="face" fill="#293f32" stroke="none">
+        <ellipse cx="80" cy="135" rx="7" ry="15"/>
+        <ellipse cx="150" cy="135" rx="7" ry="15"/>
+      </g>
+      <path d="M62 113q13-12 27-10m50 0q15-1 28 10m-65 47q13 9 27 0" fill="none" stroke-width="4"/>
+      <g id="controls" fill="#293f32" stroke="none">
+        <circle cx="218" cy="106" r="9"/>
+        <circle cx="218" cy="132" r="9"/>
+      </g>
+      <path d="M209 160h18m-18 10h18m-18 10h18" stroke-width="5"/>
+    </g>
+  </g>
+</svg>

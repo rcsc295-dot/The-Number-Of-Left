@@ -1,11 +1,9 @@
-// WORLD EVENTS — manual prototypes; earlier consequences retained behind an explicit disabled setting.
+// Place invitations open deliberately through the Keeper. Existing social systems resolve each trip.
 (function () {
     'use strict';
     const NL = (globalThis.NumberLeft ||= {});
     function initializePlaces(world) {
-        world.places = { city: 0, lastUsed: {}, markers: [], previewSerial: 0 };
-        if (world.c.ENVIRONMENT_TESTS.ENABLED_BY_DEFAULT)
-            for (const id of ['car', 'house', 'city']) spawnPlace(world, id);
+        world.places = { active: false, city: 0, lastUsed: {}, markers: [] };
     }
     function spawnPlace(world, id) {
         const positions = {
@@ -13,7 +11,7 @@
             house: [0.68, 0.12, 'HOME'],
             city: [0.4, 0.7, 'DIFFERENT CITY']
         };
-        if (!positions[id]) return false;
+        if (!world.places.active || !positions[id]) return false;
         if (world.places.markers.some((place) => place.id === id)) return true;
         const e = NL.environment(world.c),
             [x, y, label] = positions[id];
@@ -21,7 +19,7 @@
             x: e.x + e.rx * x,
             y: e.y + e.ry * y
         });
-        world.places.markers.push({ id, label, ...point, prototype: true });
+        world.places.markers.push({ id, label, ...point });
         world.revision++;
         return true;
     }
@@ -30,94 +28,55 @@
             (place) => place.id !== id
         );
         delete world.places.lastUsed[id];
-        const matches = (item) => item?.id.startsWith('prototype-' + id + '-');
-        for (const key of world.television.seen)
-            if (key.startsWith('prototype-' + id + '-'))
-                world.television.seen.delete(key);
-        world.television.queue = world.television.queue.filter(
-            (item) => !matches(item)
-        );
-        if (matches(world.television.current))
-            world.television.current = world.television.queue.shift() || null;
+        if (world.narrative.current?.type === 'place-' + id) NL.expireNarrative(world,'place-removed');
         world.revision++;
     }
     function clearPlaces(world) {
         for (const id of ['car', 'house', 'city']) removePlace(world, id);
         world.places.city = 0;
         world.places.lastUsed = {};
-        world.places.previewSerial = 0;
+
+    }
+
+    // The optional epilogue owns these markers and its location-specific messages.
+    function setEpiloguePlaces(world, active) {
+        const places = world.places;
+        if (places.active === active || (active && !world.keeperReleased)) return;
+        places.active = active;
+        if (active) {
+            for (const id of ['car', 'house', 'city']) spawnPlace(world, id);
+        } else {
+            places.markers.length = 0;
+            const belongsToPlace = event => event?.type?.startsWith('place-') || event?.type === 'life-move';
+            world.narrative.queue = world.narrative.queue.filter(event => !belongsToPlace(event));
+            if (belongsToPlace(world.narrative.current)) NL.expireNarrative(world, 'left-epilogue');
+        }
+        world.revision++;
     }
     function openPlace(world, id) {
         if (
-            world.endingTriggered ||
+            !world.places.active || world.confrontation || world.endingTriggered ||
             NL.narrativeBlocking(world) ||
             world.sixSevenProgress.pending ||
-            !world.places.markers.some((p) => p.id === id)
+            !world.places.markers.some(p => p.id === id && NL.distance(world.player,p) <= world.c.INTERACTION_RADIUS)
         )
             return false;
-        // Objects are visual/interaction prototypes until their consequences are approved.
-        // Keep the earlier implementation below for future development, unreachable by default.
-        if (!world.c.ENVIRONMENT_TESTS.ALLOW_CONSEQUENCES) {
-            const place = world.places.markers.find(
-                (marker) => marker.id === id
-            );
-            NL.televisionHint(
-                world,
-                'prototype-' + id + '-' + world.places.previewSerial++,
-                place.label + ' · prototype',
-                'A place being imagined. This preview does not change anyone’s relationships or move the world.',
-                60
-            );
-            return true;
-        }
         if (
             world.time - (world.places.lastUsed[id] ?? -Infinity) <
             world.c.ENVIRONMENT_EVENT_COOLDOWN
         ) {
-            NL.televisionHint(
-                world,
-                'rest-' + id + '-' + world.time,
-                'Not yet',
-                'There is no new decision here just now.',
-                20
-            );
             return false;
         }
-        const descriptions = {
-            car: [
-                'A seat beside you',
-                'A short trip could bring someone new into your circle. You can make an introduction, or spend the time with the people already here.',
-                [
-                    'Introduce someone',
-                    'Travel with your friends',
-                    'Leave it for now'
-                ]
-            ],
-            house: [
-                'A place to gather',
-                'A familiar home can bring a small circle closer. You can invite the people you know, or spend a quiet afternoon with one person.',
-                [
-                    'Invite the circle',
-                    'Make time for one friend',
-                    'Leave it for now'
-                ]
-            ],
-            city: [
-                'A different city',
-                'Moving will change who can be here. Some friends may travel with you; others may stay behind without ending the friendship. Connected, unsettled friends may decide to leave together.',
-                ['Invite your friends along', 'Move on your own', 'Stay here']
-            ]
+        const invitations = {
+            car: 'Take a drive and meet someone new?',
+            house: 'Invite your friends over?',
+            city: 'Move to another city with your friends?'
         };
-        const [title, text, labels] = descriptions[id];
         world.narrative.current = {
-            kind: 'decision',
-            type: 'place-' + id,
-            title,
-            text,
-            ids: [],
-            choices: labels.map((label, i) => ({ id: String(i), label })),
-            elapsed: 0
+            kind: 'decision', type: 'place-' + id, title: 'An invitation', text: invitations[id],
+            ids: [], choices: [{id:'yes',label:'YES'}, {id:'no',label:'NO'}], elapsed:0
         };
+        world.places.lastUsed[id] = world.time;
         world.player.moveTarget = null;
         world.player.vx = world.player.vy = 0;
         return true;
@@ -143,9 +102,12 @@
             );
             NL.initializeIdentity(world, data);
             NL.alignOpportunities(world, data);
-            world.population.push(data);
         }
-        if (!world.recurrence.arrive(data, true)) return null;
+        if (!world.recurrence.arrive(data, true)) {
+            if (!world.population.includes(data)) world.usedNames.delete(data.name);
+            return null;
+        }
+        if (!world.population.includes(data)) world.population.push(data);
         if (host) {
             NL.connectPeople(world, host, data, 75);
             NL.recordInteraction(world, host, 'introduction', {
@@ -155,16 +117,17 @@
         return data;
     }
     function resolvePlaceChoice(world, choiceId) {
-        if (!world.c.ENVIRONMENT_TESTS.ALLOW_CONSEQUENCES) return false;
         const event = world.narrative.current;
         if (
-            !event?.type?.startsWith('place-') ||
+            !world.places.active || event?.kind !== 'decision' || !event.type.startsWith('place-') ||
             !event.choices.some((c) => c.id === choiceId)
         )
             return false;
         const place = event.type.slice(6);
         world.narrative.current = null;
-        world.places.lastUsed[place] = world.time;
+        world.places.lastUsed[place] = world.lastActivity = world.time;
+        world.narrative.history.push({type:event.type, choice:choiceId, actor:'player', at:world.socialClock.time});
+        world.narrative.history = world.narrative.history.slice(-40);
         const people = NL.friendsInWorld(world),
             host = people[0] || NL.currentFollowers(world)[0];
         const action = event.choices.find((c) => c.id === choiceId).label;
@@ -175,42 +138,27 @@
                 city: world.places.city
             });
         let text = 'You leave the decision for another time.';
-        if (choiceId !== '2' && place === 'car') {
-            if (choiceId === '0') {
-                const person = introducePerson(world, host);
-                text = person
-                    ? `${host ? host.name + ' introduces' : 'You meet'} ${person.name}. A new person has joined this place; friendship will still take time.`
-                    : 'There is no room for another arrival just now. The opportunity can wait.';
-            } else {
-                for (const d of people) {
-                    NL.changeStrength(d, 6);
-                    NL.renewFollowing(world, d, 'shared trip');
-                }
-                text = people.length
-                    ? 'You make the trip with the people already here. They choose to keep you company a little longer.'
-                    : 'You take a quiet trip. There will be other chances to share it.';
-            }
-        } else if (choiceId !== '2' && place === 'house') {
-            const group = choiceId === '0' ? people : people.slice(0, 1);
+        if (choiceId === 'yes' && place === 'car') {
+            const person = introducePerson(world, host);
+            text = person ? (host ? host.name + ' introduces someone new.' : 'Someone new joins you after the drive.') :
+                'There is no room for another arrival just now.';
+        } else if (choiceId === 'yes' && place === 'house') {
+            const group = people;
             for (const d of group) {
-                NL.changeStrength(
-                    d,
-                    d.traits.includes('Reserved') && choiceId === '1' ? 12 : 7
-                );
-                NL.renewFollowing(world, d, 'afternoon at home');
+                NL.changeStrength(d,7);
+                NL.renewFollowing(world,d,'afternoon at home');
             }
             for (let i = 1; i < group.length; i++)
                 NL.changeTie(world, group[i - 1], group[i], 8, -8);
             text = group.length
                 ? `${group.map((d) => d.name).join(', ')} ${group.length === 1 ? 'stays' : 'stay'} for the afternoon. ${group.length > 1 ? 'Some of your friends get to know each other better.' : 'You make room for a quieter conversation.'}`
                 : 'The house is quiet. There will be space for company when you have met someone.';
-        } else if (choiceId !== '2' && place === 'city') {
+        } else if (choiceId === 'yes' && place === 'city') {
             const leaving = [],
                 staying = [];
             world.places.city++;
             for (const d of people) {
                 const comes =
-                    choiceId === '0' &&
                     (d.traits.includes('Loyal') || d.strength >= 60) &&
                     !d.traits.includes('Independent');
                 if (comes) {
@@ -224,9 +172,7 @@
                     world,
                     leaving,
                     'relocation',
-                    choiceId === '0'
-                        ? 'invite friends to move with you'
-                        : 'move on your own',
+                    'invite friends to move with you',
                     [],
                     'unfinished'
                 );
@@ -242,7 +188,7 @@
             const arrival = introducePerson(world, staying[0]);
             text = `The markers now point to city ${world.places.city + 1}. ${staying.length ? staying.map((d) => d.name).join(', ') + ' came with you.' : 'You arrive without a travelling companion.'} ${arrival ? 'You meet ' + arrival.name + ' here.' : 'New people may appear here.'} Distance does not erase the friendships you left behind.`;
         }
-        NL.showNarrative(world, event.title, text);
+        NL.showNarrative(world, event.title, text).type = event.type;
         world.socialClock.nextAllowedAt =
             world.socialClock.time + world.c.SOCIAL.EVENT_GAP;
         world.revision++;
@@ -309,6 +255,7 @@
         spawnPlace,
         removePlace,
         clearPlaces,
+        setEpiloguePlaces,
         openPlace,
         introducePerson,
         resolvePlaceChoice,

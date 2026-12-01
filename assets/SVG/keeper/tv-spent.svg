@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110.79 67.63">
+  <g id="face">
+    <ellipse id="leftEye" cx="20.94" cy="32.36" rx="7" ry="11.55" fill="#293f32"/>
+    <ellipse id="rightEye" cx="90.94" cy="32.36" rx="7" ry="11.55" fill="#293f32"/>
+  </g>
+  <path id="leftBrow" d="M2,4.93q16.55-6.26,28.78.84" fill="none" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  <path id="rightBrow" d="M79.12,4.41q14.14-5.09,29.67,1.9" fill="none" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  <path id="mouth" d="M69.09,65.63q-10.64-14.03-26.31-7.29" fill="none" stroke="#293f32" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  <path id="leftTear" d="M18.79,42.51c-1.92,5.77-7.8,10.91-8.58,15.85-.52,3.27,1.71,6.35,4.99,6.87s6.34-1.72,6.86-4.99C22.84,55.3,18.84,48.59,18.79,42.51Z" fill="#bde3e1" stroke="#416f70" stroke-width="1.7"/>
+  <path id="rightTear" d="M93.29,42.48c-.16,6.08-4.27,12.72-3.58,17.67.47,3.28,3.5,5.57,6.78,5.1s5.57-3.49,5.11-6.77C100.9,53.53,95.12,48.28,93.29,42.48Z" fill="#bde3e1" stroke="#416f70" stroke-width="1.7"/>
+</svg>

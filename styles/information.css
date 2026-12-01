@@ -158,9 +158,7 @@
 #information-actions button:hover {
     background: #d9dfcd;
 }
-#information-panel[data-mode='decision'] {
-    border-color: #3152479c;
-}
+
 #relationship-rows td:first-child {
     min-width: 130px;
 }
@@ -212,8 +210,42 @@
     }
 }
 
-/* Leave a readable line below live numerals when a short gameplay hint is present. */
-#information-panel[data-mode='scoreboard']:has(#information-text:not([hidden]))
-    #six-seven-scoreboard {
-    font-size: min(34cqw, 58cqh);
+
+/* The existing television keeps its glass, casing and aerial during the takeover. */
+#information-panel.keeper-broadcast {
+    --tv-top: clamp(70px, 8vh, 96px);
+    width: min(350px, 50vw);
 }
+.keeper-broadcast #tv-screen {
+    display: grid;
+    place-items: center;
+    padding: 8px;
+    height: clamp(80px, 15vh, 148px);
+    max-height: max(68px, calc(var(--world-top) - var(--tv-top) - 110px));
+    background: #e87663;
+    box-shadow: inset 0 0 15px #65242744;
+}
+.keeper-broadcast[data-pressure='tv-furious'] #tv-screen { background: #d74444; }
+.keeper-broadcast[data-pressure='tv-spent'] #tv-screen { background: #c79888; }
+.keeper-broadcast #tv-screen > :not(#story-face) { display:none; }
+#story-face { width: 85%; height: 98%; min-height:0; object-fit:fill; }
+#information-panel.keeper-broadcast #keeper-caption {
+    position:absolute; top:calc(100% + 26px); left:50%; width:min(85vw,520px);
+    color:var(--ink); line-height:1.1;
+}
+#keeper-caption #keeper-line {margin:.3rem 0; font: 500 clamp(12px,1.5vw,15px)/1.25 Arial,sans-serif;}
+#keeper-caption.find-friend strong {display:block;animation:find-friend-breath 2.1s ease-in-out infinite;}
+@keyframes find-friend-breath {50% { transform:scale(1.045); }}
+@media (prefers-reduced-motion:no-preference) {
+    .keeper-broadcast[data-pressure='tv-furious'] #story-face {animation:keeper-static .2s steps(2) infinite alternate;}
+    @keyframes keeper-static {to {transform:translate(1px,-1px);}}
+}
+@media (prefers-reduced-motion:reduce) {
+    #keeper-caption.find-friend strong {animation:none;}
+}
+
+#information-title.family-status {display:flex; justify-content:center; align-items:center; gap:.24em; flex:1; font-size:clamp(24px,4.5vw,55px)}
+.family-status [data-state="undiscovered"] {opacity:.38}
+.family-status [data-state="discovered"] {border-bottom:2px dotted currentColor}
+.family-status [data-state="qualified"] {background:var(--ink); color:var(--paper,#f1eddf); padding:0 .12em; border-radius:.08em}
+#keeper-pair {display:block; font:400 clamp(24px,3vw,40px)/1.15 Georgia,serif}

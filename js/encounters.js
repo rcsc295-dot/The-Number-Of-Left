@@ -8,8 +8,9 @@
 
     function canInteract(world, character, action) {
         return (
-            !world.endingTriggered &&
-            !NL.narrativeBlocking(world) &&
+            !world.powerLocked && !world.endingTriggered &&
+            (!world.confrontation || (action === 'give' && character === world.willingCandidate)) &&
+            world.cycle.phase === 'idle' &&
             !world.sixSevenProgress.pending &&
             !!character &&
             !character.data.briefEncounter &&
@@ -21,7 +22,7 @@
             !character.data.permanentlyGone &&
             (character.data.kind !== 'person' ||
                 character.data.lifeStatus === 'present') &&
-            character.data.encountersLeft > 0 &&
+            (character.data.encountersLeft > 0 || (action === 'give' && character.data.rebuiltBond)) &&
             NL.distance(world.player, character) <= world.c.INTERACTION_RADIUS
         );
     }
@@ -42,9 +43,6 @@
         };
         if (data.kind === 'person' && !NL.isBloodRelative(data))
             NL.queueContextHint(world, action);
-        if (data.id === 'letter-F') {
-            NL.queueContextHint(world, 'unusual');
-        }
         character.feedback = config.FEEDBACK_SECONDS;
         character.pauseLeft = config.ACTION_PAUSE;
         if (data.encountersLeft === 0) {
@@ -57,6 +55,7 @@
         character.data.permanentlyGone = true;
         if (character.data.kind === 'person') {
             character.data.lifeStatus = 'closed';
+            character.data.meaningfulFriend = false;
             NL.stopFollowing(character.data);
             NL.recordInteraction(world, character.data, 'exhausted');
             if (character.data.relationship === 'FRIEND') {
@@ -133,6 +132,7 @@
     }
 
     function takeEncounter(world, character) {
+        if (world.powerLocked || world.confrontation) return false;
         // Authorization is shared by every caller. A denied attempt only supplies a UI hint.
         if (
             character &&
@@ -140,7 +140,6 @@
             !character.data.briefEncounter &&
             !world.endingTriggered &&
             !world.sixSevenProgress.pending &&
-            !NL.narrativeBlocking(world) &&
             character.state === 'present' &&
             !character.data.permanentlyGone &&
             character.data.encountersLeft > 0 &&
@@ -152,17 +151,12 @@
             canTakeFrom(character.data) &&
             canInteract(world, character, 'give')
         )
-            NL.televisionHint(
-                world,
-                'seven-by-giving',
-                'A number made by giving',
-                'Seven can only be made by giving. This meeting cannot be taken.',
-                70
-            );
+            NL.keeperReaction(world, 'notice', 'seven-by-giving', 'Seven can only be made by giving. This meeting cannot be taken.');
         if (!canInteract(world, character, 'take')) {
             return false;
         }
         const previous = character.data.encountersLeft;
+        const friend = character.data.meaningfulFriend;
         NL.collectOpportunity(world, character.data);
         character.data.encountersLeft--;
         character.data.takenEncounters++;
@@ -171,6 +165,28 @@
         NL.recordTransfer(world, character.data, 'take');
         world.television.collectionUnlocked = true;
         acknowledge(world, character, 'take', previous);
+        NL.keeperReaction(world, 'take', 'first-take');
+        if (friend) {
+            const d = character.data;
+            const repeat = world.time - (d.lastFriendTake ?? -Infinity) < 25;
+            d.lastFriendTake = world.time;
+            NL.recordInteraction(world, d, 'friend-take', {repeated: repeat});
+            NL.keeperReaction(world, repeat ? 'repeated' : 'hurt');
+            if (d.encountersLeft > 0) {
+                const angle = Math.atan2(character.y-world.player.y, character.x-world.player.x);
+                const steps = repeat ? 52 : 19;
+                const dx = Math.cos(angle)*steps, dy = Math.sin(angle)*steps;
+                let spot = NL.keepInEnvironment(world, {x:character.x+dx, y:character.y+dy});
+                if (NL.distance(character,spot) < steps/2) {
+                    // At the boundary, step sideways into the space still available.
+                    const left = NL.keepInEnvironment(world,{x:character.x-dy,y:character.y+dx});
+                    const right = NL.keepInEnvironment(world,{x:character.x+dy,y:character.y-dx});
+                    spot = NL.distance(character,left) >= NL.distance(character,right) ? left : right;
+                }
+                character.pauseLeft = repeat ? 1.25 : 0.65;
+                character.hesitation = {...spot, until:world.time + (repeat ? 3.5 : 1.9)};
+            }
+        }
         NL.familyDiscovery(world, character.data);
         NL.noteSixSevenTransfer(world, character, 'take');
         NL.checkTakenEnding(world);
@@ -180,7 +196,7 @@
 
     function giveEncounter(world, character) {
         if (!canInteract(world, character, 'give')) return false;
-        if (world.player.heldEncounters <= 0) {
+        if (!world.confrontation && world.player.heldEncounters <= 0) {
             if (
                 character.data.kind === 'person' &&
                 !NL.isBloodRelative(character.data)
@@ -191,8 +207,10 @@
         const data = character.data;
         const wasFriend = data.relationship === 'FRIEND';
         const previous = data.encountersLeft;
-        NL.giveOpportunity(world, data);
-        world.player.heldEncounters--;
+        if (!world.confrontation) {
+            NL.giveOpportunity(world, data);
+            world.player.heldEncounters--;
+        }
         data.encountersLeft++;
         if (data.kind === 'person') {
             data.giftedEncounters++;
@@ -200,13 +218,7 @@
             updateRelationship(data, world.c, true);
         }
         if (!NL.isBloodRelative(data) && data.kind === 'person' && !wasFriend) {
-            NL.televisionHint(
-                world,
-                'first-gift',
-                'A way to become friends',
-                'Give a stranger enough meetings to reach 5, and they may become your friend.',
-                85
-            );
+            NL.keeperReaction(world, 'notice', 'first-gift', 'Give a stranger enough meetings to reach 5, and they may become your friend.');
         }
         NL.recordTransfer(
             world,
@@ -215,6 +227,26 @@
             !wasFriend && data.relationship === 'FRIEND'
         );
         acknowledge(world, character, 'give', previous);
+        if (!world.confrontation) {
+            NL.keeperReaction(world, 'give', 'first-give');
+            const recipients = world.keeper.recipients;
+            recipients.add(data.id);
+            if (recipients.size >= 3 && recipients.size % 3 === 0)
+                NL.keeperReaction(world, 'giving', 'recipients-' + recipients.size);
+            if (data.kind === 'letter' || NL.isBloodRelative(data)) {
+                NL.keeperReaction(world, 'family', 'kin-' + data.id);
+                if (NL.isBloodRelative(data) ? data.giftedEncounters === 5 : data.encountersLeft === 5)
+                    NL.keeperReaction(world, 'family', 'kin-milestone-' + data.id);
+            } else if (!wasFriend && data.relationship === 'FRIEND') {
+                const k = world.keeper;
+                if (k.replacements < k.losses) {
+                    k.replacements++;
+                    if (k.replacements >= 2) NL.keeperReaction(world, 'replace', 'turnover-' + k.replacements);
+                }
+                const stable = world.population.some(d => d.meaningfulFriend && d.lifeStatus === 'present');
+                NL.keeperReaction(world, stable ? 'circle' : 'friendship', 'bond-' + data.id);
+            }
+        }
         NL.followingGift(world, data);
         NL.familyDiscovery(world, data);
         NL.noteSixSevenTransfer(world, character, 'give');
@@ -223,15 +255,11 @@
                 NL.recordInteraction(world, data, 'family-milestone', {
                     gifts: data.giftedEncounters
                 });
-                NL.televisionHint(
-                    world,
-                    'family-care-' + data.id,
-                    data.name,
-                    'They have found a place to wait for you.',
-                    55
-                );
+                NL.keeperReaction(world, 'notice', 'family-care-' + data.id, 'They have found a place to wait for you.');
             } else {
+                data.meaningfulFriend = true;
                 data.friendSince = world.socialClock.time;
+                NL.renewFollowing(world, data, 'friendship formed');
                 if (!world.socialClock.firstFriend) {
                     world.socialClock.firstFriend = data.id;
                     world.socialClock.firstConsequenceAt =

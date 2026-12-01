@@ -15,7 +15,7 @@
         if (!character) return false;
         const data = character.data;
         return (
-            data.kind === 'person' &&
+            data.kind === 'person' && !data.briefEncounter &&
             !NL.isBloodRelative(data) &&
             data.canTake !== false &&
             data.lifeStatus === 'present' &&
@@ -26,7 +26,10 @@
         );
     }
     function visibleOrdinaryPerson(world, character) {
-        if (!eligibleOrdinaryPerson(character) || character.opacity <= 0)
+        return eligibleOrdinaryPerson(character) && visibleWorldFigure(world,character);
+    }
+    function visibleWorldFigure(world,character) {
+        if (character.opacity <= 0)
             return false;
         // Keep both the small figure and its number inside the visible world.
         if (
@@ -47,14 +50,6 @@
     }
 
     function resetSixSevenProgress(world) {
-        if (world.television) {
-            world.television.queue = world.television.queue.filter(
-                (item) => !item.scoreboard
-            );
-            if (world.television.current?.scoreboard)
-                world.television.current =
-                    world.television.queue.shift() || null;
-        }
         world.sixSevenProgress = {
             sixId: null,
             sevenId: null,
@@ -64,7 +59,7 @@
         };
     }
     function noteSixSevenTransfer(world, view, action) {
-        if (world.endingTriggered || world.sixSevenProgress.figures) return;
+        if (world.completedEndings.has('six-seven') || world.endingTriggered || world.sixSevenProgress.figures) return;
         const wasSix = world.sixSevenProgress.sixId === view.data.id;
         updateSixSevenDiscovery(world, 0);
         const p = world.sixSevenProgress;
@@ -96,6 +91,7 @@
         NL.recordInteraction(world, data, 'pair-complete', { with: p.sixId });
     }
     function checkSixSevenEnding(world) {
+        if (world.completedEndings.has('six-seven')) return false;
         const p = world.sixSevenProgress;
         if (world.endingTriggered || !p.figures || p.pending > 0) return false;
         if (!NL.claimEnding(world, 'six-seven')) return false;
@@ -110,6 +106,7 @@
         return true;
     }
     function updateSixSevenDiscovery(world, dt) {
+        if (world.completedEndings.has('six-seven')) return;
         if (world.endingTriggered) return;
         let p = world.sixSevenProgress;
         // Completion is a committed transition: walking/ordinary exits cannot undo a successful gift.
@@ -134,8 +131,12 @@
             );
             if (!naturalSix) return;
             p.sixId = naturalSix.data.id;
-            NL.queueContextHint(world, 'six');
             NL.recordInteraction(world, naturalSix.data, 'six-role');
+        }
+        if (!world.rebellion.unlocked && visibleOrdinaryPerson(world, world.views.get(p.sixId))) {
+            NL.queueContextHint(world, 'six');
+            if (world.time >= world.hints.sevenReminderAt)
+                NL.queueContextHint(world,'seven');
         }
         const candidate = world.views.get(p.sevenId);
         if (
@@ -228,7 +229,7 @@
         updateSixSevenDiscovery,
         prepareSixSevenForTesting,
         displayedEncounters,
-        visibleOrdinaryPerson,
+        visibleOrdinaryPerson, visibleWorldFigure,
         checkSixSevenEnding,
         updateSixSevenEnding,
         drawSixSevenEnding

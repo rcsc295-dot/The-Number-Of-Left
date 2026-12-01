@@ -7,6 +7,13 @@
             this.c = c;
             this.rng = rng;
             this.time = 0;
+            this.revision = 0;
+            this.keeper = { anger: 0, seen: new Set(), recipients: new Set(), idleBeat: 0, idleSeconds: 0, activity: 0, pending: [], losses: 0, replacements: 0,
+                line: '', until: 0, nextIndependent: 0, lastEvent: null };
+            this.rebellion = {unlocked:false};
+            this.assistance = {index:0, granted:0, next:0, amount:0, waveCount:0, replenishAt:0};
+            this.universePending = false;
+            this.powerLocked = false;
             this.bounds = NL.worldBounds(c);
             this.population = NL.createPopulation(rng, c);
             const initialPeople = this.population
@@ -18,6 +25,9 @@
             this.views = new Map();
             this.drawList = [];
             this.player = new NL.Player(c);
+            this.cycle = { number: 1, phase: 'idle' };
+            this.completedEndings = new Set();
+            NL.applyCyclePalette(this, 1);
             NL.initializeEconomy(this);
             NL.initializeSocialClock(this);
             NL.initializeSocialIdentities(this);
@@ -30,7 +40,6 @@
             this.endingTriggered = null;
             this.spawningEnabled = true;
             this.sixSeven = null;
-            this.familyWarning = { active: false, time: 0 };
             this.spawnAvoidAreas = [];
             this.hints = {
                 seen: new Set(),
@@ -46,12 +55,11 @@
             this.actionSignal = null;
             this.actionCount = 0;
             this.tutorial = { moved: false, met: false };
-            this.revision = 0;
             this.recurrence = new NL.RecurrenceSystem(this);
             for (const d of this.population) {
                 d.nextReturnAt = NL.isBloodRelative(d)
                     ? c.FIRST_BLOOD_RELATIVE_DELAY / 1000
-                    : Math.max(
+                    : !d.template ? 0 : Math.max(
                           c.INITIAL_ORDINARY_ONLY_DURATION / 1000,
                           NL.range(rng, [
                               c.RETURN_MIN_DELAY,
@@ -63,6 +71,7 @@
                 this.recurrence.arrive(d, true);
             }
             this.family = new NL.FamilySystem(this);
+            
             NL.queueContextHint(this, 'move');
         }
 
@@ -88,7 +97,7 @@
                     v.state !== 'present' ||
                     v.data.briefEncounter ||
                     v.data.permanentlyGone ||
-                    v.data.encountersLeft <= 0
+                    (v.data.encountersLeft <= 0 && !v.data.rebuiltBond)
                 ) {
                     continue;
                 }
@@ -111,12 +120,27 @@
             return n;
         }
 
-        update(dt, input, quiet = 0, runEvents = true) {
+        update(dt, input, quiet = 0, runEvents = true, onEncounter = null) {
             this.actionSignal = null;
             if (this.endingTriggered) {
                 return;
             }
+            if (this.sixSevenProgress.pending) {
+                NL.updateSixSevenDiscovery(this, dt);
+                input.clear();
+                return;
+            }
             this.time += dt;
+            if(this.keeperReleased){
+                const elapsed=this.time-this.restoredAt;
+                const palettes=this.c.CYCLE_PALETTES;
+                const index=Math.floor(elapsed/15)%palettes.length;
+                const previous=(index+palettes.length-1)%palettes.length;
+                const blend=NL.smooth(Math.min(1,(elapsed%15)/2));
+                this.restoredPalette=palettes[index];
+                this.environmentWash=elapsed<15 || blend===1 ? this.restoredPalette.wash :
+                    'color-mix(in srgb, '+this.restoredPalette.wash+' '+(blend*100)+'%, '+palettes[previous].wash+')';
+            }
             NL.updateTelevision(this, dt);
             this.meterPulse.time = Math.max(0, this.meterPulse.time - dt);
             for (const key of ['take', 'give']) {
@@ -124,8 +148,9 @@
             }
             this.player.update(dt, input, false, this);
             this.selected = this.nearest();
+            if (this.selected) onEncounter?.(this.selected);
             if (this.selected?.data.kind === 'person') {
-                NL.queueContextHint(this, 'approach');
+                NL.queueContextHint(this, NL.isBloodRelative(this.selected.data) ? 'family' : 'approach');
             }
             NL.updateSixSevenDiscovery(this, 0);
             // Resolve every queued edge against one target. A final action cannot spill to a neighbour.
@@ -138,10 +163,13 @@
             if (this.endingTriggered) {
                 return;
             }
+            if (this.selected?.data.kind === 'letter') NL.familyDiscovery(this,this.selected.data);
             this.recurrence.update(dt, quiet);
             this.family.updateSpawns();
             for (const v of this.views.values()) {
+                const approaching = v.passing && !v.passing.completed;
                 this.updateCharacter(v, dt);
+                if (approaching && v.passing.completed) onEncounter?.(v);
                 if (v.walk) NL.updateWalkAnimation(v, dt);
             }
             this.separateCharacters(dt);
@@ -155,6 +183,7 @@
             NL.checkSixSevenEnding(this);
             if (runEvents && !this.endingTriggered)
                 NL.updateSocialClock(this, dt);
+            NL.updateKeeperTemper(this, dt);
         }
 
         // NPC MOVEMENT
@@ -179,7 +208,7 @@
                 }
                 return;
             }
-            if (d.kind === 'letter') {
+            if (d.kind === 'letter' && v.state !== 'gathering') {
                 if (d.state === 'WANDERING') {
                     NL.updateLetterMovement(this, v, dt);
                 }
@@ -187,10 +216,12 @@
             }
             NL.updateAppearance(v, c, dt);
             v.pauseLeft = Math.max(0, v.pauseLeft - dt);
-            if (v.state === 'present' && NL.updateFollower(this, v, dt)) return;
+            if (v.hesitation && this.time >= v.hesitation.until) v.hesitation = null;
+            const retreat = v.hesitation;
+            if (v.state === 'present' && !retreat && NL.updateFollower(this, v, dt)) return;
             if (v.state === 'present') {
                 if (!d.briefEncounter) v.visitLeft -= dt;
-                if (v.visitLeft <= 0 && v.pauseLeft <= 0) {
+                if (!retreat && v.visitLeft <= 0 && v.pauseLeft <= 0) {
                     this.recurrence.depart(v);
                 }
             }
@@ -199,7 +230,10 @@
             }
             v.sitting = false;
             if (v.state === 'present') {
-                if (v.passing) {
+                if (retreat) {
+                    v.tx = v.hesitation.x;
+                    v.ty = v.hesitation.y;
+                } else if (v.passing) {
                     const pass = v.passing,
                         config = c.BRIEF_ENCOUNTERS;
                     if (pass.completed) {
@@ -239,6 +273,10 @@
                         v.tx = NL.lerp(v.tx, target.x, ease);
                         v.ty = NL.lerp(v.ty, target.y, ease);
                     }
+                } else if (v.socialTarget && this.socialClock.time < v.socialTarget.until) {
+                    v.tx = v.socialTarget.x;
+                    v.ty = v.socialTarget.y;
+                    if (NL.distance(v, v.socialTarget) < 2) return;
                 } else if (v.waitingTarget) {
                     v.tx = v.waitingTarget.x;
                     v.ty = v.waitingTarget.y;
@@ -273,7 +311,11 @@
             if (v.visual.movementStyle === 'quick') {
                 speed *= c.SPECIAL.QUICK;
             }
-            if (v.state !== 'leaving' && !v.passing) {
+            if (
+                v.state !== 'leaving' &&
+                v.state !== 'gathering' &&
+                !v.passing
+            ) {
                 const target = NL.keepInEnvironment(this, { x: v.tx, y: v.ty });
                 v.tx = target.x;
                 v.ty = target.y;
@@ -321,13 +363,7 @@
                     v.feedback = c.FEEDBACK_SECONDS;
                     this.revision++;
                     // One quiet hint in the shared TV queue; a major narrative always keeps priority.
-                    NL.televisionHint(
-                        this,
-                        'passing-introduction',
-                        'Only once',
-                        'Some people only pass through your life once.',
-                        30
-                    );
+                    NL.keeperReaction(this, 'notice', 'passing-introduction', 'Some people only pass through your life once.');
                 }
                 pass.closest = distance;
             }

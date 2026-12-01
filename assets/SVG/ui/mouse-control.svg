@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 30">
+  <g id="mark">
+    <path d="M9,1H9c4.42,0,8,3.58,8,8v12c0,4.42-3.58,8-8,8h0c-4.42,0-8-3.58-8-8v-12C1,4.58,4.58,1,9,1Z" fill="none" stroke="#314a42" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+    <path d="M9,2v11M2,13h14" fill="none" stroke="#314a42" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+    <path d="M8,3c-4,0-6,4-6,8h6V3Z" fill="#75938a"/>
+  </g>
+</svg>

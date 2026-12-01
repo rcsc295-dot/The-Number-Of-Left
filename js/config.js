@@ -7,8 +7,7 @@
         FOLLOW: { SECONDS: 30, MAX_SECONDS: 45 },
         ENVIRONMENT_EVENT_COOLDOWN: 45,
         ENVIRONMENT_TESTS: {
-            ENABLED_BY_DEFAULT: false,
-            ALLOW_CONSEQUENCES: false
+            ENABLED_BY_DEFAULT: true
         },
         FAMILY_PEOPLE: {
             COUNT: 2, // Replace two ordinary identities; do not increase world capacity.
@@ -25,6 +24,7 @@
         MAX_DPR: 2,
         MAX_DELTA: 0.05,
         NPC_COUNT: 40,
+        COLOUR_VISITOR_CHANCE: 0.28,
         INITIAL_VISIBLE: 10,
         SPECIAL_MIN: 4,
         SPECIAL_PROBABILITY: 0.18,
@@ -67,7 +67,7 @@
         FAMILY_HOLD_SECONDS: 1.5,
         FAMILY_REVEAL_SECONDS: 3,
         FAMILY_STAGGER: 0.084,
-        COLLECTION_THRESHOLD: 50,
+        COLLECTION_THRESHOLD: 35,
         ENVIRONMENT: { RADIUS_X: 535, RADIUS_Y: 165, CENTER_Y: 0.65 },
         SOCIAL: {
             CASCADE_LIMIT: 12,
@@ -86,11 +86,45 @@
         SIX_SEVEN: { FADE_SECONDS: 1.2, GROW_SECONDS: 3, PREVIEW_SECONDS: 1.5 },
         ENDING_RETURN: { HOLD_SECONDS: 3, FADE_SECONDS: 0.8 },
         DEMO_SECONDS: 5.25, // J/K demonstration only: 30% shorter than 7.5 seconds.
-        FAMILY_WARNING: { FADE_IN: 0.15, HOLD: 2.3, FADE_OUT: 0.55 },
-        TIME_EMPTY_SECONDS: 3,
-        PLAYER_GROWTH_DURATION: 7,
-        PLAYER_GROWTH_SCALE: 16,
-        CONTEXT_HINT_DURATION: 7,
+        CYCLE_PALETTES: [
+            { name: 'Green', theme: 'DISCOVERY', body: '#315247', outline: '#769783', wash: '#d9dfcd' },
+            { name: 'Yellow', theme: 'CONNECTION', body: '#9b741c', outline: '#d2b54b', wash: '#e6ddbb' },
+            { name: 'Red', theme: 'CONSEQUENCE', body: '#a44c43', outline: '#c98077', wash: '#e5cfca' },
+            { name: 'Blue', theme: 'DISTANCE', body: '#356d9e', outline: '#7ba7ca', wash: '#cddce5' },
+            { name: 'Purple', theme: 'RECOGNITION', body: '#78519d', outline: '#ae8bc7', wash: '#dcd1e3' },
+            { name: 'Pink', theme: 'ACCEPTANCE', body: '#b15178', outline: '#d994b0', wash: '#e8d1da' }
+        ],
+        KEEPER_ASSISTANCE: [[7,4],[14,5],[21,7]],
+        KEEPER_ARRIVALS: { FASTER_AT:14, GROUP_AT:21, REFILL_AT:28, GROUP_SIZE:6,
+            MAX_PRESENT:29, REFILL_INTERVAL:4, MIN_TARGETS:4, INTERVAL_FACTOR:0.55 },
+        ASSIMILATION: { FRIENDS: 5, SECONDS: 1.8, BLACK: '#111613' },
+        AUTONOMY: { INACTIVITY: 40, ORDINARY_GAP: 42, OBSERVING_GAP: 22, FIRST_AT: 18 },
+        RESTORED_RESPONSE_SECONDS: 3,
+        CHOICE_SECONDS: 26,
+        STAY_SECONDS: 2,
+        COMBAT: {
+            MAX_HP:600, PLAYER_DAMAGE:2, FIRE_SECONDS:.25, ALLY_DAMAGE:1, ALLY_SECONDS:1.5,
+            PLAYER_MAX_HP:100, STANDARD_ENEMY_DAMAGE:10, HEAVY_ENEMY_DAMAGE:20,
+            HIT_GRACE:1, COMPANION_HEAL_PERCENT:25, COMPANION_HEAL_SECONDS:5, FAMILY_SHIELD:2,
+            SUPPORT_COUNT:2, PULSE_DAMAGE:20, PULSE_SECONDS:15, PULSE_RADIUS:104,
+            BASE_PULSE_DAMAGE:5, BASE_PULSE_SECONDS:15, BASE_PULSE_RADIUS:65
+        },
+        DIALOGUE: { CHAR_SECONDS:.03, MIN_HOLD:1.5, MAX_HOLD:2.5 },
+        KEEPER_STORY: {
+            
+            QUOTATION: 'I gave them endless chances. And still, they chose their own paths.'
+        },
+        UNIVERSE: {
+            CENTER_SECONDS: 2,
+            GATHER_SECONDS: 3,
+            CROWD_SECONDS: 2,
+            DISAPPEAR_SECONDS: 2,
+            COLLAPSE_SECONDS: 1.5,
+            VOID_SECONDS: 1,
+            DAWN_SECONDS: 1.5,
+            CROWD_COUNT: 150
+        },
+        CONTEXT_HINT_DURATION: 4,
         HELD_METER_SEGMENTS: 12,
         METER_PULSE_SECONDS: 0.6,
         PALETTE: {
@@ -120,7 +154,8 @@
             VISIT: [24, 48],
             EDGE_SPEED: 68,
             MARGIN: 35,
-            CAPACITY: 10
+            CAPACITY: 23,
+            ARRIVALS_PER_SECOND: 5.5
         },
         SPECIAL: {
             SLOW: 0.72,
@@ -140,7 +175,7 @@
         },
         RETURN_MIN_DELAY: 9,
         RETURN_MAX_DELAY: 24,
-        QUOTE: { LANDING_FADE: 0.3, HOLD_SECONDS: 3.5, FADE_SECONDS: 0.4 },
+        QUOTE: { LANDING_FADE: 0.3, HOLD_SECONDS: 1.5, FADE_SECONDS: 0.4 },
         // Thomas Common, The Joyful Wisdom (1910), §341; source link beside QuoteScene.
         OPENING_QUOTE:
             'Dost thou want this once more, and also for innumerable times?',
@@ -226,7 +261,14 @@
         if (
             config.FAMILY_FOLLOW_DISTANCE < 40 ||
             config.FAMILY_FOLLOW_SPEED <= config.PLAYER_SPEED ||
-            config.PLAYER_GROWTH_DURATION <= 0 ||
+            Object.values(config.UNIVERSE).some(
+                (value) => !Number.isFinite(value) || value <= 0
+            ) ||
+            !Number.isInteger(config.UNIVERSE.CROWD_COUNT) ||
+            config.CYCLE_PALETTES.length !== 6 ||
+            !Number.isInteger(config.ASSIMILATION.FRIENDS) ||
+            config.ASSIMILATION.FRIENDS < 1 ||
+            config.ASSIMILATION.SECONDS <= 0 ||
             config.CONTEXT_HINT_DURATION <= 0
         ) {
             throw Error('Invalid following or presentation timing.');

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 27">
+  <g id="mark">
+    <path d="M1,24Q3,13,14,6q11,7,13,18M6,25L14,6l8,19M14,26V3" fill="none" stroke="#314a42" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+    <circle cx="14" cy="4" r="3" fill="none" stroke="#314a42" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+  </g>
+</svg>

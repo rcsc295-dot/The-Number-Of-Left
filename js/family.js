@@ -165,6 +165,26 @@
         v.data.lastPosition = { x: v.x, y: v.y };
     }
 
+    function createLetterView(world, d, position) {
+        const { x, y } = position;
+        d.lastPosition = { x, y };
+        return {
+            data: d,
+            x,
+            y,
+            tx: x,
+            ty: y,
+            speed: NL.range(world.rng, world.c.LETTER_SPEED),
+            moving: false,
+            state: 'present',
+            opacity: 1,
+            feedback: 0,
+            previousNumber: d.encountersLeft,
+            finalElapsed: 0,
+            pauseLeft: 0
+        };
+    }
+
     class FamilySystem {
         constructor(world) {
             this.world = world;
@@ -186,6 +206,7 @@
 
         updateSpawns() {
             if (
+                !this.world.completedEndings.has('family') &&
                 !this.world.endingTriggered &&
                 this.event === 'idle' &&
                 this.world.time >= this.nextSpawnAt
@@ -197,6 +218,7 @@
         spawnNext() {
             if (
                 this.world.endingTriggered ||
+                this.world.completedEndings.has('family') ||
                 this.letters.length >= FAMILY_LETTERS.length
             ) {
                 return null;
@@ -210,23 +232,7 @@
                 FAMILY_LETTERS[this.letters.length],
                 this.world.c
             );
-            const { x, y } = position;
-            d.lastPosition = { x, y };
-            const v = {
-                data: d,
-                x,
-                y,
-                tx: x,
-                ty: y,
-                speed: NL.range(this.world.rng, this.world.c.LETTER_SPEED),
-                moving: false,
-                state: 'present',
-                opacity: 1,
-                feedback: 0,
-                previousNumber: d.encountersLeft,
-                finalElapsed: 0,
-                pauseLeft: 0
-            };
+            const v = createLetterView(this.world, d, position);
             this.letters.push(d);
             this.world.views.set(d.id, v);
             this.nextSpawnAt = Infinity;
@@ -338,6 +344,7 @@
         }
 
         trigger() {
+            if (this.world.completedEndings.has('family')) return false;
             if (!NL.claimEnding(this.world, 'family')) {
                 return false;
             }
@@ -380,7 +387,7 @@
             this.event = 'idle';
             this.time = 0;
             this.origins = [];
-            this.nextSpawnAt =
+            this.nextSpawnAt = this.world.completedEndings.has('family') ? Infinity :
                 this.world.time + this.world.c.FIRST_FAMILY_LETTER_DELAY / 1000;
         }
 
@@ -437,7 +444,7 @@
         }
     }
 
-    function drawLetter(ctx, v, c) {
+    function drawLetter(ctx, v, c, number = null) {
         ctx.save();
         ctx.globalAlpha = v.opacity;
         ctx.textAlign = 'center';
@@ -447,7 +454,7 @@
         ctx.font = '12px Arial, sans-serif';
         const showOld = v.feedback > c.FEEDBACK_SECONDS * 0.72;
         ctx.fillText(
-            String(showOld ? v.previousNumber : v.data.encountersLeft).padStart(
+            String(number ?? (showOld ? v.previousNumber : v.data.encountersLeft)).padStart(
                 2,
                 '0'
             ),
@@ -458,6 +465,7 @@
     }
     Object.assign(NL, {
         LetterData,
+        createLetterView,
         FAMILY_LETTERS,
         letterBounds,
         getSafeSpawnPosition,

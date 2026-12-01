@@ -338,6 +338,7 @@
         return svg.svg();
     }
 
+    const memoryPoses=[];
     async function prepareNpcArt() {
         const pending = [];
         for (const [key, spec] of Object.entries(NPC_SVG_ASSETS)) {
@@ -372,7 +373,18 @@
                 }
             }
         }
-        await Promise.all(pending);
+        const silhouette=new Image();
+        silhouette.src='assets/SVG/characters/person.svg';
+        await Promise.all([...pending,silhouette.decode()]);
+        for(const palette of NL.CONFIG.CYCLE_PALETTES){
+            const pose=document.createElement('canvas');
+            pose.width=80;pose.height=136;
+            const ctx=pose.getContext('2d');
+            ctx.drawImage(silhouette,0,0,80,136);
+            ctx.globalCompositeOperation='source-in';
+            ctx.fillStyle=palette.outline;ctx.fillRect(0,0,80,136);
+            memoryPoses.push(pose);
+        }
     }
 
     function drawNpcSvg(ctx, view, reducedMotion) {
@@ -408,7 +420,8 @@
         ctx.restore();
     }
     Object.assign(NL, {
-        NPC_SVG_ASSETS,
+        NPC_SVG_ASSETS, memoryPoses,
+        npcPortrait:key=>npcArt.get(key).frames[0].src,
         createNpcSvg,
         prepareNpcArt,
         drawNpcSvg

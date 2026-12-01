@@ -5,12 +5,31 @@
     class RecurrenceSystem {
         constructor(world) {
             this.world = world;
-            this.nextSpawn = NL.range(world.rng, world.c.RETURN.SPAWN_INTERVAL);
+            this.nextSpawn = 1/world.c.RETURN.ARRIVALS_PER_SECOND;
             this.candidates = [];
             this.nextBriefAt = world.c.BRIEF_ENCOUNTERS.FIRST_AT;
             this.briefSerial = 0;
             this.nextBloodRelativeAt =
                 world.c.FIRST_BLOOD_RELATIVE_DELAY / 1000;
+        }
+
+        inviteOrdinary(count) {
+            const w=this.world, c=w.c;
+            const available=w.population.filter(d=>!d.active && !d.template && !d.briefEncounter &&
+                d.lifeStatus==='present' && !d.permanentlyGone && d.encountersLeft>0 && d.encountersLeft!==8);
+            let arrived=0;
+            for(let i=0;i<count;i++){
+                const d=available[i] || (w.population.length<c.DEV_MAX_POPULATION
+                    ? new NL.CharacterData('person-'+String(w.population.length+1).padStart(2,'0'),null,w.rng,c) : null);
+                if(!d)break;
+                if(!available[i]){
+                    NL.initializeIdentity(w,d);
+                    NL.alignOpportunities(w,d);
+                    w.population.push(d);
+                }
+                if(this.arrive(d,true))arrived++;
+            }
+            return arrived;
         }
 
         introductionDue(d) {
@@ -56,13 +75,15 @@
             ) {
                 return false;
             }
-            const interior = initial;
+            const interior = initial && !!d.template;
             const position = d.template
                 ? NL.getSafeSpawnPosition(w)
                 : NL.openWorldPosition(w, c.PERSONAL_SPACE + 4);
             if (!position) return false;
             const e = NL.environment(c);
-            const angle = w.rng() * Math.PI * 2;
+            const side=this.nextEntranceSide ?? Math.floor(w.rng()*4);
+            if(!interior)this.nextEntranceSide=(side+1)%4;
+            const angle=(side+(w.rng()-.5)*.8)*Math.PI/2;
             const entry = interior
                 ? position
                 : {
@@ -70,6 +91,14 @@
                       y: e.y + 12 + Math.sin(angle) * (e.ry - 32)
                   };
             const v = new NL.CharacterView(d, entry.x, entry.y, w.rng, c);
+            // Choose once at first arrival. Only newcomers after the opening can carry a later colour.
+            if (!w.keeperReleased && !d.template && !d.briefEncounter && d.visitorColour === undefined) {
+                const colours = c.CYCLE_PALETTES;
+                d.visitorColour = w.time > 0 && w.rng() < c.COLOUR_VISITOR_CHANCE
+                    ? colours[1 + Math.floor(w.rng() * (colours.length - 1))].body : null;
+            }
+            if (!d.template?.svgAsset)
+                v.visual.bodyColor = w.restoredPalette?.body || d.visitorColour || w.palette.body;
             v.visitLeft *= d.presenceFactor || 1;
             if (!interior) {
                 v.state = 'entering';
@@ -216,6 +245,7 @@
                         w.rng,
                         c
                     );
+                    v.visual.bodyColor = (w.restoredPalette || w.palette).body;
                     const heading = Math.atan2(
                         prediction.y - entry.y,
                         prediction.x - entry.x
@@ -236,10 +266,28 @@
                     w.views.set(d.id, v);
                 }
             }
-            const capacity = c.RETURN.CAPACITY;
+            const rules=c.KEEPER_ARRIVALS, a=w.assistance, score=NL.collectionScore(w);
+            const helping=!w.rebellion.unlocked && !w.keeperReleased && !w.completedEndings.has('time') &&
+                !w.endingTriggered && score>=rules.FASTER_AT && score<c.COLLECTION_THRESHOLD;
+            const capacity=helping && score>=rules.GROUP_AT ? rules.MAX_PRESENT : c.RETURN.CAPACITY;
             const people = [...w.views.values()].filter(
                 (v) => v.data.kind === 'person' && !v.data.briefEncounter
             );
+            if(helping && w.time>=a.replenishAt){
+                const room=capacity-people.length;
+                const due=score>=rules.GROUP_AT && a.waveCount<rules.GROUP_SIZE;
+                const targets=people.filter(v=>!v.data.template && v.state==='present' && v.data.encountersLeft>0 && v.data.encountersLeft!==8);
+                const count=due ? rules.GROUP_SIZE-a.waveCount : score>=rules.REFILL_AT && targets.length<rules.MIN_TARGETS ? 1 : 0;
+                if(count && room>0){
+                    const added=this.inviteOrdinary(Math.min(room,count));
+                    a.replenishAt=w.time+rules.REFILL_INTERVAL;
+                    if(added){
+                        if(due && !a.waveCount)NL.keeperReaction(w,'assistance',null,"I've brought you more people.");
+                        if(due)a.waveCount+=added;
+                        return;
+                    }
+                }
+            }
             const newcomer = w.population.find(
                 (d) =>
                     NL.isBloodRelative(d) &&
@@ -279,9 +327,9 @@
             ) {
                 if (this.arrive(newcomer)) return;
             }
-            this.nextSpawn -= dt;
+            this.nextSpawn -= helping ? dt/rules.INTERVAL_FACTOR : dt;
             if (this.nextSpawn > 0) return;
-            this.nextSpawn = NL.range(w.rng, c.RETURN.SPAWN_INTERVAL);
+            this.nextSpawn = 1/c.RETURN.ARRIVALS_PER_SECOND;
             if (people.length >= capacity - (reserve ? 1 : 0)) return;
             this.candidates.length = 0;
             let total = 0;
@@ -303,7 +351,7 @@
             for (const d of this.candidates) {
                 ticket -= d.returnWeight;
                 if (ticket <= 0) {
-                    this.arrive(d);
+                    this.arrive(d,true);
                     break;
                 }
             }

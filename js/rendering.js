@@ -32,8 +32,8 @@
         ctx.ellipse(0, 2, 7, 2.5, 0, 0, Math.PI * 2);
         ctx.fill();
         if (v.isPlayer) {
-            ctx.strokeStyle = '#31524770';
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = a.outlineColor;
+            ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.ellipse(0, 1, 14, 6, 0, 0, Math.PI * 2);
             ctx.stroke();
@@ -58,8 +58,10 @@
             ctx.scale(v.walk.scale, 1 / v.walk.scale);
             ctx.translate(0, -lift);
         }
-        const body = v.isPlayer ? c.PALETTE.ink : a.bodyColor;
-        if (d?.template?.svgAsset) {
+        const body = a.bodyColor;
+        if (a.memoryIndex!==undefined) {
+            ctx.drawImage(NL.memoryPoses[a.memoryIndex],-10,-32,20,34);
+        } else if (d?.template?.svgAsset) {
             NL.drawNpcSvg(ctx, v, reducedMotion);
         } else {
             // Body layer: always a simple human silhouette.
@@ -87,6 +89,16 @@
                 ctx.fill();
             }
             bodyLayer(body);
+            // Repaint the existing silhouette through a presentation clip, without changing its geometry.
+            // The player is Canvas artwork in this build; all Illustrator NPC assets remain untouched.
+            if (v.isPlayer && v.assimilation > 0) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-16, -28, 32, 30 * v.assimilation);
+                ctx.clip();
+                bodyLayer(a.worldColor);
+                ctx.restore();
+            }
             // Clothing layer: seam, cuff, then a small panel; head/limbs stay white.
             if (level >= 2 && !d?.template?.progressiveColour) {
                 stroke(ctx, -2, -17, 2, -17, a.accentColor, 2);
