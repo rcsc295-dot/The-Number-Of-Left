@@ -64,6 +64,7 @@
         <section id="title-screen" class="overlay" aria-labelledby="title">
             <div class="title-card">
                 <h1 id="title">THE NUMBER LEFT</h1>
+                <blockquote id="opening-epigraph"></blockquote>
                 <button id="start" class="primary">PLAY</button>
                 <div class="menu-actions">
                     <button id="open-background-story" class="small-button">
@@ -144,14 +145,9 @@
                 </button>
             </div>
         </section>
-        <section id="first-meeting" hidden><p id="meeting-line"></p><button id="meeting-next" class="small-button">Continue ▾</button></section>
-        <section id="opening-question" class="overlay" hidden aria-labelledby="opening-question-title">
-            <img id="opening-keeper" src="assets/SVG/keeper/friendly.svg" alt="The Keeper" />
-            <div class="keeper-intro-copy">
-                <p class="eyebrow">The Keeper</p>
-                <h2 id="opening-question-title"></h2>
-                <button id="intro-next" class="read-next" aria-label="Continue introduction" hidden>Continue ▾</button>
-            </div>
+        <section id="first-meeting" aria-live="polite" hidden>
+            <small id="meeting-hint"></small><p id="meeting-line"></p>
+            <img id="opening-keeper" src="assets/SVG/keeper/friendly.svg" alt="" hidden>
         </section>
         <section
             id="end-screen"
@@ -405,6 +401,7 @@
             >
                 <img id="story-face" src="assets/SVG/keeper/tv-angry.svg" alt="The Keeper on television" hidden>
                 <div class="information-meta" hidden>ENDINGS</div>
+                <p id="reunion-objective" hidden></p>
                 <h2 id="information-title">Endings discovered</h2>
                 <div
                     id="six-seven-scoreboard"

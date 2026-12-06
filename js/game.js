@@ -38,7 +38,8 @@
                 this.ui[el.id] = el;
             }
             this.ui['journal-panel']=this.ui['achievements-screen'];
-            this.ui['opening-question-title'].setAttribute('aria-label', NL.promise);
+            this.ui['opening-epigraph'].textContent = '“'+c.OPENING_QUOTE+'” — '+c.OPENING_QUOTE_AUTHOR+', '+c.OPENING_QUOTE_SOURCE;
+            this.ui['reunion-objective'].textContent = NL.meetingObjective;
             this.ui['friend-rule'].textContent = c.FRIEND_ENCOUNTER_THRESHOLD;
             this.ui['quote-text'].textContent = c.OPENING_QUOTE;
             this.ui['quote-author'].textContent = c.OPENING_QUOTE_AUTHOR;
@@ -95,7 +96,7 @@
         start() {
             if (this.scene === 'title') {
                 this.discoveredEndings.clear();
-                this.startQuote();
+                NL.startMeeting(this);
             }
         }
 
@@ -461,21 +462,13 @@
             }
             if (this.keeperStory?.paused) { this.input.endFrame(); return; }
             if (this.scene === 'quote') {
-                this.quote.update(dt);
+                this.quote.update(dt,true);
                 if (this.quote.time >= this.quote.duration) {
                     this.quote = null;
                     NL.startMeeting(this);
                 }
             } else if (this.scene === 'first-meeting') {
-                NL.updateMeeting(this,dt,false);
-            } else if (this.scene === 'question') {
-                this.introElapsed += dt;
-                const title = this.ui['opening-question-title'];
-                const line = title.getAttribute('aria-label');
-                const letters = Math.floor(this.introElapsed * 18);
-                if (title.textContent.length < Math.min(letters, line.length))
-                    title.textContent = line.slice(0, letters);
-                this.ui['intro-next'].hidden = title.textContent.length < line.length;
+                NL.updateMeeting(this,dt);
             } else if (this.scene === 'demo') {
                 this.input.clear();
                 this.demo.time += dt;
@@ -543,16 +536,18 @@
         }
 
         frame(timestamp) {
-            const dt =
-                this.last === null
-                    ? 0
-                    : Math.min(
-                          this.c.MAX_DELTA,
-                          Math.max(0, (timestamp - this.last) / 1000)
-                      );
-            this.last = timestamp;
+            const elapsed=this.last===null?0:Math.max(0,(timestamp-this.last)/1000);
+            this.last=timestamp;
             this.frameCount++;
-            this.update(dt);
+            if(this.scene==='first-meeting' && !this.frozen && !document.hidden){
+                // Substep long visible frames so collisions and the cut both follow active time.
+                let remaining=Math.min(elapsed,27);
+                while(remaining>0 && this.scene==='first-meeting'){
+                    const dt=Math.min(remaining,this.c.MAX_DELTA);
+                    this.update(dt);
+                    remaining-=dt;
+                }
+            }else this.update(Math.min(elapsed,this.c.MAX_DELTA));
             this.render();
             requestAnimationFrame(this.frame);
         }

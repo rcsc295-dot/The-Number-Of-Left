@@ -57,9 +57,7 @@
                 this.lineIndex=0;
                 this.lineTime=0;
             } else if (phase==='opening') {
-                g.quote=new NL.QuoteScene(g.c);g.scene='quote';
-            } else if(phase==='intro') {
-                g.scene='question';g.ui['opening-question-title'].textContent='';
+                this.phase='first-meeting';NL.startMeeting(g);
             } else if(phase==='assistance') {
                 if(!this.automatic) NL.setCollectedForTesting(w,w.c.KEEPER_ARRIVALS.GROUP_AT);
                 w.television.collectionUnlocked=true;
@@ -114,9 +112,9 @@
             if(leavingBattle || phase==='battle' || phase==='victory')g.fit();
             g.informationSignature=null;g.syncUI();
             // A rehearsal uses the same reading gates. Return to its console after confirmation.
-            if((phase==='battle' && !this.briefed) || (phase==='assistance' && this.automatic)){
+            if(phase==='battle' && !this.briefed){
                 if(this.automatic)g.guideReturn=g.panel;
-                g.showPanel(phase==='battle'?'battle-instructions':'instructions');
+                g.showPanel('battle-instructions');
             }
         }
         exit() {
@@ -148,14 +146,7 @@
             dt*=this.rate;this.age+=dt;
             if(strike && !this.finalStrike)g.fit();
             switch(this.phase){
-            case 'opening':
-                g.quote.update(dt,this.automatic);if(g.quote.time>=g.quote.duration){this.phase='first-meeting';NL.startMeeting(g);}return;
-            case 'first-meeting': NL.updateMeeting(g,dt,this.automatic);return;
-            case 'intro': {
-                const title=g.ui['opening-question-title'],line=title.getAttribute('aria-label');
-                title.textContent=line.slice(0,Math.floor(this.age*22));
-                if(this.age>line.length/22+1)this.enter('assistance');return;
-            }
+            case 'first-meeting':NL.updateMeeting(g,dt);return;
             case 'assistance': {
                 // Walk the demo player through the same collection economy used in a live run.
                 const donor=[...w.views.values()].filter(v=>v.state==='present' &&

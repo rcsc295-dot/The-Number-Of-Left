@@ -5,6 +5,15 @@
 
     Object.assign(NL.Game.prototype, {
         moveToClick(event) {
+            if(this.scene==='first-meeting'){
+                if(event.type==='pointerdown' && event.button===0 && !this.panel && !this.frozen){
+                    const r=this.canvas.getBoundingClientRect();
+                    this.meetingScene.destination=NL.meetingDestination(this.meetingScene,{
+                        x:(event.clientX-r.left-this.offsetX)/this.scale,y:(event.clientY-r.top-this.offsetY)/this.scale});
+                    this.canvas.focus();
+                }
+                return;
+            }
             if(event.type==='pointerdown' && this.keeperStory?.phase==='revelation' && event.button===0){
                 this.keeperStory.advanceDialogue();return;
             }
@@ -51,7 +60,6 @@
 
         bind() {
             NL.bindInformationPanel(this);
-            this.ui['meeting-next'].onclick=()=>NL.advanceMeeting(this);
             this.ui['review-create'].onclick=()=>this.showPanel('create-guide');
             this.ui['create-guide-panel'].oncancel=e=>e.preventDefault();
             this.ui['create-guide-finish'].onclick=()=>{
@@ -191,7 +199,6 @@
                 const s=this.keeperStory;
                 if(s?.phase==='closure' && !s.paused && !this.frozen && !this.ui['enter-your-world'].hidden)s.enter('restored');
             };
-            this.ui['opening-question'].onclick=()=>this.advanceIntroduction();
             this.ui['connection-card'].oncancel=e=>e.preventDefault();
             this.ui['connection-card'].onclick=()=>this.keeperStory?.battle?.advanceIntroduction();
             this.ui.start.onclick = () => this.start();
@@ -267,6 +274,7 @@
             addEventListener('keyup', (e) => this.input.up(e.code));
             const clearFocusInput = () => {
                 this.last = null;
+                if(this.meetingScene)this.meetingScene.destination=null;
                 this.input.releaseAll();
                 this.stopClickMovement();
                 if (this.keeperStory?.phase === 'battle') this.keeperStory.battle.destination = null;
@@ -277,29 +285,19 @@
             addEventListener('pageshow', clearFocusInput);
         },
 
-        advanceIntroduction() {
-            if(this.scene!=='question' || this.frozen || this.panel)return;
-            const title=this.ui['opening-question-title'], line=title.getAttribute('aria-label');
-            if(title.textContent!==line){
-                this.introElapsed=line.length/18;
-                if(this.keeperStory)this.keeperStory.age=this.introElapsed;
-                title.textContent=line;this.ui['intro-next'].hidden=false;
-            }else if(this.keeperStory)this.keeperStory.enter('assistance');
-            else {this.collection.unlock(['keeper'],true);this.scene='world-guide';this.showPanel('instructions');}
-        },
         keyDown(e) {
-            if(this.scene==='first-meeting' && !this.panel){
-                const action=this.meetingScene.beat===2?'KeyJ':this.meetingScene.beat===3?'KeyK':null;
-                if(e.code==='Enter'||e.code===action){e.preventDefault();if(!e.repeat)NL.advanceMeeting(this);}
+            if(this.scene==='first-meeting' && !this.panel && !this.frozen && !document.hidden){
+                if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','KeyJ','KeyK'].includes(e.code)){
+                    e.preventDefault();this.input.down(e.code,e.repeat,'world');
+                }
                 return;
             }
             if(this.scene==='collection'){if(e.code==='Escape'){e.preventDefault();this.ui['collection-home'].click();}return;}
-            if(this.ui['connection-card'].open || (this.scene==='question' && !this.frozen && !this.panel)){
+            if(this.ui['connection-card'].open){
                 if(e.code==='Enter'){
                     e.preventDefault();
                     if(!e.repeat){
-                        if(this.ui['connection-card'].open)this.keeperStory.battle.advanceIntroduction();
-                        else this.advanceIntroduction();
+                        this.keeperStory.battle.advanceIntroduction();
                     }
                 }
                 return;

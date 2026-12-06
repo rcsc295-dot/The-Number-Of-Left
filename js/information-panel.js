@@ -30,6 +30,7 @@
         const ordinary = game.scene === 'world' && w?.cycle.phase === 'idle' && !cinematic;
         const panel = ui['information-panel'];
         if (!cinematic) panel.hidden = !ordinary;
+        ui['reunion-objective'].hidden=!(ordinary && w.time<w.reunionCueUntil);
         if (ordinary) {
             const tv = w.television, pair = w.sixSevenProgress;
             let title = '', left = '', right = '', letters = '';
