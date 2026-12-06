@@ -45,7 +45,7 @@
 
         eligible(d) {
             return (
-                !d.briefEncounter &&
+                !d.briefEncounter && !NL.visitorTypes.has(d.specialType) &&
                 !d.active &&
                 this.introductionDue(d) &&
                 d.lifeStatus === 'present' &&
@@ -63,6 +63,7 @@
             const c = w.c;
             if (
                 !w.spawningEnabled ||
+                (NL.visitorTypes.has(d.specialType) && (!w.visitors || w.places.active)) ||
                 (!developerOverride && !this.introductionDue(d)) ||
                 d.active ||
                 w.views.has(d.id) ||
@@ -121,6 +122,7 @@
             }
             if (NL.isBloodRelative(d)) NL.queueContextHint(w, 'family');
             onStoryArrival(w, v);
+            NL.announceArrival(w,v);
             NL.startFamilyWaiting(w, d);
             return true;
         }
@@ -331,6 +333,7 @@
             if (this.nextSpawn > 0) return;
             this.nextSpawn = 1/c.RETURN.ARRIVALS_PER_SECOND;
             if (people.length >= capacity - (reserve ? 1 : 0)) return;
+            if(NL.inviteVisitor(w))return;
             this.candidates.length = 0;
             let total = 0;
             for (const d of w.population) {

@@ -62,6 +62,10 @@
                     NL.drawLetter(ctx, v, c);
                     continue;
                 }
+                if(w.visitors && v.highlightUntil>w.time){
+                    ctx.save();ctx.strokeStyle='#b59751';ctx.setLineDash([3,4]);ctx.beginPath();
+                    ctx.ellipse(v.x,v.y-15,20,30,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+                }
                 const opacity = v.opacity;
                 v.opacity *= NL.clamp(
                     Math.min(
@@ -129,7 +133,8 @@
             ctx.fillRect(0, 0, innerWidth, this.viewportHeight);
             ctx.translate(this.offsetX, this.offsetY);
             ctx.scale(this.scale, this.scale);
-            if (this.scene === 'demo') {
+            if(this.scene==='first-meeting') NL.drawMeeting(this,ctx);
+            else if (this.scene === 'demo') {
                 NL.drawGameplayDemo(ctx, this.demo.time, c, this.reducedMotion);
             } else if (
                 this.scene === 'world' ||
@@ -158,6 +163,7 @@
             }
             if(this.panel==='create-guide') NL.drawCreateLesson(this.ui['create-demo'].getContext('2d'),
                 this.instructionDemoTime,c,this.reducedMotion);
+            NL.showVisitorNotice(this);
             this.updateHUD();
         }
     });

@@ -11,7 +11,7 @@
         approach:
             'J takes a future meeting with you. K gives it away.',
         passing: 'Some meetings only happen once. Who would you like to keep?',
-        take: 'One meeting is yours to give with K. The television counts the meetings you collect.',
+        take: 'One meeting is yours to give with K. The television counts toward the 35 I need to bring her back.',
         empty: 'You cannot give what you do not hold. J takes a meeting from an ordinary stranger.',
         give: 'Help a stranger reach exactly 5 with K. A friendship can begin there.',
         friend: 'Someone can stay longer now. Open RELATIONSHIPS to discover their SELF PROFILE.',

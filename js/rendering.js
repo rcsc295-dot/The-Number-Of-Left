@@ -59,7 +59,9 @@
             ctx.translate(0, -lift);
         }
         const body = a.bodyColor;
-        if (a.memoryIndex!==undefined) {
+        if (NL.visitorTypes.has(d?.specialType)) {
+            ctx.drawImage(NL.visitorImages.get(d.specialType),-13,-35,26,38);
+        } else if (a.memoryIndex!==undefined) {
             ctx.drawImage(NL.memoryPoses[a.memoryIndex],-10,-32,20,34);
         } else if (d?.template?.svgAsset) {
             NL.drawNpcSvg(ctx, v, reducedMotion);

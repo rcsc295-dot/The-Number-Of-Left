@@ -120,6 +120,7 @@
                 this.scene !== 'achievements' && this.panel!=='journal';
             this.ui['title-screen'].hidden = this.scene !== 'title';
             this.ui['quote-screen'].hidden = this.scene !== 'quote';
+            this.ui['first-meeting'].hidden=this.scene!=='first-meeting';
             this.ui['opening-question'].hidden = this.scene !== 'question';
             this.ui['demo-controls'].hidden =
                 this.scene !== 'demo' || this.frozen || !!this.panel;

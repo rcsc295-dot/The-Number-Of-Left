@@ -99,7 +99,11 @@
                 w.completionMemories=this.cast.map(v=>v.data.name);
                 w.television.collectionUnlocked=false;
                 this.automatic=false;
-                if(this.mode==='normal') {g.recordDiscovery('recreation');this.exit();}
+                if(this.mode==='normal') {
+                    g.recordDiscovery('recreation');
+                    if(!w.developmentUsed && !w.visitors)NL.enableVisitors(w);
+                    this.exit();
+                }
                 else w.completedEndings.add('recreation');
                 if(!w.createGuideShown){
                     w.createGuideShown=true;
@@ -145,7 +149,8 @@
             if(strike && !this.finalStrike)g.fit();
             switch(this.phase){
             case 'opening':
-                g.quote.update(dt,this.automatic);if(g.quote.time>=g.quote.duration)this.enter('intro');return;
+                g.quote.update(dt,this.automatic);if(g.quote.time>=g.quote.duration){this.phase='first-meeting';NL.startMeeting(g);}return;
+            case 'first-meeting': NL.updateMeeting(g,dt,this.automatic);return;
             case 'intro': {
                 const title=g.ui['opening-question-title'],line=title.getAttribute('aria-label');
                 title.textContent=line.slice(0,Math.floor(this.age*22));
@@ -423,7 +428,7 @@
         if(!dialogue.hidden){
             const [speaker,words]=NL.revelation[s.lineIndex];
             const keeper=typeof speaker==='string';
-            const name=keeper?'The Keeper':s.cast[speaker].data.name;
+            const name=speaker==='player'?'You':keeper?'The Keeper':s.cast[speaker].data.name;
             if(u['revelation-speaker'].textContent!==name) {
                 u['revelation-speaker'].textContent=name;
                 dialogue.style.setProperty('--voice',keeper?'#eee9da':w.c.CYCLE_PALETTES[speaker].outline);

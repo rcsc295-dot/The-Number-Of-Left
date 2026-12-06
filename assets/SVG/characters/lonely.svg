@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 46">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #667a82;
+      }
+
+      .cls-2 {
+        stroke-width: 3.2px;
+      }
+
+      .cls-2, .cls-3, .cls-4 {
+        fill: none;
+        stroke: #667a82;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .cls-3 {
+        stroke-width: 4px;
+      }
+
+      .cls-4 {
+        stroke-width: 7px;
+      }
+
+      .cls-5 {
+        fill: #c4977f;
+      }
+    </style>
+  </defs>
+  <circle id="Head" class="cls-1" cx="10" cy="5" r="5"/>
+  <line id="Body" class="cls-4" x1="10" y1="13" x2="10" y2="28"/>
+  <polyline id="Legs" class="cls-3" points="2 44 10 28 18 44"/>
+  <polyline id="Arms" class="cls-2" points="3 23 8 19 10 15 14 19 8 22"/>
+  <polygon id="Scarf" class="cls-5" points="4 12 15 11 15 15 9 16 5 26 3 24 7 15 4 12"/>
+</svg>

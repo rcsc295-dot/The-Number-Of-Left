@@ -20,6 +20,8 @@
         require('./js/opening.js');
         require('./js/developer.js');
         require('./js/keeper-temper.js');
+        require('./js/first-meeting.js');
+        require('./js/restored-visitors.js');
         require('./js/forgotten-six.js');
         require('./js/companion-abilities.js');
         require('./js/keeper-attacks.js');
@@ -57,7 +59,10 @@
     const fractures=['hairline','branching','edge_detail','large','debris','broken_ground'].map(name=>{
         const image=new Image();image.src='assets/SVG/effects/fracture_'+name+'.svg';return image;
     });
-    Promise.all([NL.prepareNpcArt(), ...keeperArt, ...fractures.map(image=>image.decode())]).then(
+    NL.visitorImages=new Map(NL.restoredVisitors.map(entry=>{
+        const img=new Image();img.src=entry.art;return [entry.id,img];
+    }));
+    Promise.all([...Array.from(NL.visitorImages.values(),img=>img.decode()),NL.prepareNpcArt(), ...keeperArt, ...fractures.map(image=>image.decode())]).then(
         () => {
             NL.battleFractures=fractures.map(image=>{
                 const layer=document.createElement('canvas');

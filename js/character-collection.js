@@ -8,6 +8,7 @@
         return [
             {id:'ordinary', name:'Ordinary Person', art:body},
             {id:'passing', name:'Passing Stranger', art:body, description:'Some people only pass through your life once.'},
+            ...NL.restoredVisitors,
             ...NL.SPECIAL_CHARACTERS.map(template=>({id:template.key, name:visitors[template.key], template})),
             ...NL.FAMILY_CHARACTERS.map(t=>({id:t.key, name:t.familyRole, svg:t.svgAsset, description:NL.FAMILY_INTRODUCTIONS[t.familyRole]})),
             {id:'affection', name:'Affection Person', art:'assets/SVG/characters/affection-npc.svg'},
@@ -111,6 +112,7 @@
         }
         spawn(dev,w,id) {
             const e=this.types.get(id);
+            if(NL.visitorTypes.has(id))throw new RangeError('This visitor enters after genuine Re-Creation.');
             if(e.template||id==='ordinary')dev.spawnStranger(w,e.template);
             else if(e.svg||id==='affection')dev.showSpecial(w,e.svg?e.name:null);
             else if(id==='passing'){

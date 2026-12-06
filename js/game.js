@@ -38,6 +38,7 @@
                 this.ui[el.id] = el;
             }
             this.ui['journal-panel']=this.ui['achievements-screen'];
+            this.ui['opening-question-title'].setAttribute('aria-label', NL.promise);
             this.ui['friend-rule'].textContent = c.FRIEND_ENCOUNTER_THRESHOLD;
             this.ui['quote-text'].textContent = c.OPENING_QUOTE;
             this.ui['quote-author'].textContent = c.OPENING_QUOTE_AUTHOR;
@@ -463,11 +464,10 @@
                 this.quote.update(dt);
                 if (this.quote.time >= this.quote.duration) {
                     this.quote = null;
-                    this.scene = 'question';
-                    this.introElapsed = 0;
-                    this.ui['opening-question-title'].textContent = '';
-                    this.syncUI();
+                    NL.startMeeting(this);
                 }
+            } else if (this.scene === 'first-meeting') {
+                NL.updateMeeting(this,dt,false);
             } else if (this.scene === 'question') {
                 this.introElapsed += dt;
                 const title = this.ui['opening-question-title'];

@@ -235,7 +235,7 @@
                 w.player.assimilation = w.endingSnapshot.player.assimilation;
             if (this.phase === 'dawn')
                 for (const view of this.figures) view.opacity = 0;
-            this.caption = this.phase === 'crowd' ? 'I own the universe.' : '';
+            this.caption = this.phase === 'crowd' ? 'I own the universe.' : this.phase === 'disappear' ? NL.missingLine : '';
         }
 
         get complete() {

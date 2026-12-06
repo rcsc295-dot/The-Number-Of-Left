@@ -169,6 +169,11 @@
             for (const v of this.views.values()) {
                 const approaching = v.passing && !v.passing.completed;
                 this.updateCharacter(v, dt);
+                if(this.visitors){
+                    const alreadyMet=v.spentVisit;
+                    NL.visitorContact(this,v);
+                    if(!alreadyMet && v.spentVisit)onEncounter?.(v);
+                }
                 if (approaching && v.passing.completed) onEncounter?.(v);
                 if (v.walk) NL.updateWalkAnimation(v, dt);
             }

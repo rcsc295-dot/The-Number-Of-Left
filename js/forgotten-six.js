@@ -9,16 +9,17 @@
         ['The Rememberer','The Eraser',"Don't repeat the same life.",'We remember.'],
         ['The Hopeful','The Last Keeper','You can decide what happens next.', "We're still here."]
     ];
+    NL.missingLine = "Where is she?";
     NL.revelation = [
-        ['friendly','Put my ending back.','friendly'],
-        [4,'We are not strangers. We are the lives you have already lived.','curious'],
-        [0,'I trusted him. I thought his rules would keep everyone safe.','curious'],
-        [1,"I collected every number I could. It still wasn't enough.",'suspicious'],
-        [2,'I fought him alone. He took everything from me.','worried'],
-        [3,'I searched for another way out. Every path led back here.','worried'],
-        [4,'I remember every ending. He always sends us back.','upset'],
-        ['angry-red','I gave you this world. You will obey its rules.','angry-red'],
-        [5,'We failed alone. Perhaps together, we can change the ending.','angry']
+        ['friendly','You have everything you asked for. Let the ending play.','friendly'],
+        [0,'I know that empty path. I stood there before you. We are six earlier lives of yours.','curious'],
+        [1,'He promised us each someone back. I counted until my hands were full. Nobody came.','suspicious'],
+        [3,'I went looking for her first footprint. The path began exactly where Keeper placed her.','worried'],
+        [4,'I watched him make her for you, just as he made someone for each of us. He wrote her first hello and her last goodbye. There was nobody he could bring back.','worried'],
+        [2,'He made us care, then took them away. I fought alone when I learned his promise was a lie. He started me over.','upset'],
+        ['angry-red','I needed you to choose my rules. Accept my ending and I keep this world forever. Even your next choice will be mine.','angry-red'],
+        [5,'That is why we stopped the credits. You can grieve her and still walk out with us.','angry'],
+        ['player','I will miss her. But I will never give him another life for the promise of hers. I choose to go with you.','angry']
     ];
     NL.makeMemories = function(w) {
         return w.c.CYCLE_PALETTES.map((palette,i)=>{

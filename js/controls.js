@@ -51,6 +51,7 @@
 
         bind() {
             NL.bindInformationPanel(this);
+            this.ui['meeting-next'].onclick=()=>NL.advanceMeeting(this);
             this.ui['review-create'].onclick=()=>this.showPanel('create-guide');
             this.ui['create-guide-panel'].oncancel=e=>e.preventDefault();
             this.ui['create-guide-finish'].onclick=()=>{
@@ -160,7 +161,7 @@
                 new NL.KeeperStory(this,mode,phase,settings);
 
                 if(mode==='interactive'){
-                    if(this.panel!=='battle-instructions'){this.panel=null;this.syncUI();this.canvas.focus();}
+                    if(!['battle-instructions','create-guide'].includes(this.panel)){this.panel=null;this.syncUI();this.canvas.focus();}
                 }
             };
             this.ui['battle-loss'].onclick=event=>{
@@ -287,6 +288,11 @@
             else {this.collection.unlock(['keeper'],true);this.scene='world-guide';this.showPanel('instructions');}
         },
         keyDown(e) {
+            if(this.scene==='first-meeting' && !this.panel){
+                const action=this.meetingScene.beat===2?'KeyJ':this.meetingScene.beat===3?'KeyK':null;
+                if(e.code==='Enter'||e.code===action){e.preventDefault();if(!e.repeat)NL.advanceMeeting(this);}
+                return;
+            }
             if(this.scene==='collection'){if(e.code==='Escape'){e.preventDefault();this.ui['collection-home'].click();}return;}
             if(this.ui['connection-card'].open || (this.scene==='question' && !this.frozen && !this.panel)){
                 if(e.code==='Enter'){

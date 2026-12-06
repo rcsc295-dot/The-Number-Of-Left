@@ -87,6 +87,7 @@
                 <ul id="character-grid"></ul>
             </div>
         </section>
+        <aside id="visitor-toast" role="status" hidden><img alt=""><div><small></small><strong></strong><span></span></div></aside>
         <aside id="character-toast" role="status" hidden>New Character Discovered!</aside>
         <section
             id="achievements-screen"
@@ -114,14 +115,14 @@
             aria-labelledby="background-story-title"
         >
             <div class="story-card">
-                <p class="eyebrow">The Keeper</p>
+                <p class="eyebrow">The park</p>
                 <h2 id="background-story-title" tabindex="-1">
                     Background Story
                 </h2>
                 <div class="story-placeholder">
-                    <p>The Keeper was the first to see how many meetings two people had left. In time he learned to move a meeting from one life to another.</p>
-                    <p>When people still left, he learned to start the world again. The sky obeyed him. The numbers obeyed him.</p>
-                    <p>There was one thing he never learned to do. He could give two people another meeting. He could never make either one want to stay.</p>
+                    <p>One person could see a number over every stranger. At first he thought everyone saw them.</p>
+                    <p>Each number counted the meetings they still had ahead. Knowing the number made each goodbye harder.</p>
+                    <p>There was a bend in the path where someone used to wait for him.</p>
                 </div>
                 <button id="background-story-home" class="primary">
                     Return to Home
@@ -143,11 +144,12 @@
                 </button>
             </div>
         </section>
+        <section id="first-meeting" hidden><p id="meeting-line"></p><button id="meeting-next" class="small-button">Continue ▾</button></section>
         <section id="opening-question" class="overlay" hidden aria-labelledby="opening-question-title">
             <img id="opening-keeper" src="assets/SVG/keeper/friendly.svg" alt="The Keeper" />
             <div class="keeper-intro-copy">
                 <p class="eyebrow">The Keeper</p>
-                <h2 id="opening-question-title" aria-label="Every number is a future meeting. Take one, or give one to someone you want to keep."></h2>
+                <h2 id="opening-question-title"></h2>
                 <button id="intro-next" class="read-next" aria-label="Continue introduction" hidden>Continue ▾</button>
             </div>
         </section>
@@ -528,6 +530,8 @@
         <script defer src="js/opening.js"></script>
         <script defer src="js/developer.js"></script>
         <script defer src="js/keeper-temper.js"></script>
+        <script defer src="js/first-meeting.js"></script>
+        <script defer src="js/restored-visitors.js"></script>
         <script defer src="js/forgotten-six.js"></script>
         <script defer src="js/companion-abilities.js"></script>
         <script defer src="js/keeper-attacks.js"></script>
