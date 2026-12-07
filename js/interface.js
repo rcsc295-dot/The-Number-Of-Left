@@ -84,6 +84,7 @@
         },
 
         syncUI() {
+            document.body.classList.toggle('prologue',this.scene==='first-meeting');
             this.ui['character-collection'].hidden=this.scene!=='collection';
             const endings = NL.ENDING_DEFINITIONS;
             if (this.scene==='achievements' || this.panel==='journal') {
@@ -124,7 +125,8 @@
             this.ui['open-memory'].hidden=this.scene!=='world' || !!this.world?.endingTriggered ||
                 (!!this.keeperStory && !['assistance','rebellion','restored'].includes(this.keeperStory.phase));
             if(this.panel==='memory')NL.renderMemory(this);
-            this.ui['first-meeting'].hidden=this.scene!=='first-meeting';
+            if(this.scene!=='first-meeting')this.ui['meeting-tutorial'].hidden=true;
+            if(this.panel==='relationships')this.ui['relationships-identity'].textContent=NL.protagonistIdentity(this.world);
             this.ui['demo-controls'].hidden =
                 this.scene !== 'demo' || this.frozen || !!this.panel;
             this.ui['game-header'].hidden = !this.world;

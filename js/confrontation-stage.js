@@ -1,15 +1,8 @@
 // One battlefield, one input stream. Each memory changes a rule of the same fight.
 (function (NL) {
     'use strict';
-    const instructions=[
-        'Touch Green to connect.',
-        'Find Yellow at the opening in the wall.',
-        'Find Red before the numbers reach you.',
-        'Reach Blue to release the current.',
-        'Touch Purple to disrupt the screen.',
-        'Connect with Pink to stop the reset.'
-    ];
-
+    const pulseTravel = 0.34;
+    const pulseTail = 0.22;
 
     function battlefield(width,height) {
         const scale=height*.95/700, span=width*.95/scale;
@@ -43,7 +36,7 @@
             this.invulnerable=0;
             this.hazards=[];this.beams=[];
             this.fit(innerWidth,innerHeight);
-            this.pulse=0;
+            this.pulse=null;
             this.cooldown=0;
             this.startStage(stage);
         }
@@ -79,6 +72,7 @@
             if(this.stage===5){
                 this.beams.length=this.hazards.length=this.shots.length=0;
                 this.recoveryQueue.length=0;
+                this.pulse=null;
                 this.story.enter('victory');
             } else this.startStage(this.stage+1);
             return true;
@@ -99,6 +93,7 @@
             if(this.health===0){
                 this.defeated=true;
                 this.recoveryQueue.length=this.beams.length=this.hazards.length=this.shots.length=0;
+                this.pulse=null;
                 this.destination=null;
                 this.p.moving=false;
                 const game=this.story.game;
@@ -130,18 +125,104 @@
                 if ((this.story.mode === 'normal' && !this.story.world.developmentUsed) ||
                     this.story.collectionEncounter === type) g.collection.unlock([type], true);
                 g.input.releaseAll();
-                g.dialogue.open({
-                    name:palette.name+' · '+NL.memories[this.stage][0],colour:palette.outline,
-                    skill,words:skill.description,detail:skill.name+' · Restores 25% health over 5 seconds.',
-                    done:()=>{this.introduction=null;this.resolvePhase();}
-                });
+                const ui=g.ui, card=ui['connection-card'];
+                card.style.setProperty('--voice',palette.outline);
+                ui['connection-identity'].textContent=palette.name+' · '+NL.memories[this.stage][0];
+                ui['connection-name'].textContent=skill.name;
+                const portrait = ui['connection-portrait'];
+                const ctx = portrait.getContext('2d');
+                ctx.clearRect(0,0,portrait.width,portrait.height);
+                ctx.drawImage(NL.memoryPoses[this.stage],0,0);
+                ui['connection-icon'].innerHTML=NL.skillMark(skill,'reading-skill');
+                ui['connection-effect'].textContent=skill.description;
+                card.showModal();
                 return true;
             }
             return this.resolvePhase();
         }
+        advanceIntroduction() {
+            if (this.introduction === null || this.story.phase !== 'battle') return;
+            const game = this.story.game;
+            this.introduction = null;
+            game.ui['connection-card'].close();
+            game.input.releaseAll();
+            game.canvas.focus({preventScroll:true});
+            this.resolvePhase();
+        }
+        launchPulse() {
+            const rules = this.config, field = this.field, player = this.p;
+            const radius = this.enhanced ? rules.PULSE_RADIUS : rules.BASE_PULSE_RADIUS;
+            this.cooldown = this.enhanced ? rules.PULSE_SECONDS : rules.BASE_PULSE_SECONDS;
+            this.hazards = this.hazards.filter(round => Math.hypot(round.x-player.x,round.y-player.y)>radius);
+
+            const bossX = this.bossX;
+            const aligned = player.y > field.screenBottom && Math.abs(player.x-bossX) <= field.bossHalf;
+            const origins = [{x:player.x, y:player.y-20, colour:'#f3edd8'}];
+            const palettes = this.story.world.c.CYCLE_PALETTES;
+            for (let i=0; i<this.stage+Number(this.joined); i++) {
+                const angle=i*Math.PI/3;
+                origins.push({x:player.x+Math.cos(angle)*38, y:player.y+Math.sin(angle)*24-18,
+                    colour:palettes[i].outline});
+            }
+            this.pulse = {
+                age:0, origins, x:bossX, y:field.screenBottom-3,
+                damage:aligned?(this.enhanced?rules.PULSE_DAMAGE:rules.BASE_PULSE_DAMAGE):0,
+                settled:false
+            };
+        }
+        advancePulse(dt) {
+            const pulse = this.pulse;
+            if (!pulse) return false;
+            pulse.age += dt;
+            if (!pulse.settled && pulse.age >= pulseTravel) {
+                pulse.settled = true;
+                if (pulse.damage && this.hitKeeper(pulse.damage,true)) return true;
+            }
+            if (pulse.age >= pulseTravel + pulseTail) this.pulse = null;
+            return false;
+        }
+        drawPulse(ctx) {
+            const pulse = this.pulse;
+            if (!pulse) return;
+            ctx.save();
+            ctx.lineCap = 'round';
+            for (const origin of pulse.origins) {
+                const length = Math.hypot(pulse.x-origin.x,pulse.y-origin.y);
+                if (length < 1) continue;
+                for (let i=0; i<3; i++) {
+                    const t = (pulse.age-i*.065)/pulseTravel;
+                    const reach = pulse.damage ? 1 : .84;
+                    if (t <= 0 || t > reach+.09) continue;
+                    const head = Math.min(t,reach);
+                    const tail = Math.max(0, head-32/length);
+                    ctx.globalAlpha = Math.min(1,(reach+.09-t)/.09);
+                    ctx.shadowColor = ctx.strokeStyle = origin.colour;
+                    ctx.shadowBlur = 7;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    ctx.moveTo(NL.lerp(origin.x,pulse.x,tail),NL.lerp(origin.y,pulse.y,tail));
+                    ctx.lineTo(NL.lerp(origin.x,pulse.x,head),NL.lerp(origin.y,pulse.y,head));
+                    ctx.stroke();
+                }
+            }
+            if (pulse.settled && pulse.damage) {
+                const age = (pulse.age-pulseTravel)/pulseTail;
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = Math.max(0,1-age);
+                for (let i=0; i<8; i++) {
+                    const a = i*Math.PI/4, dx = Math.cos(a), dy = Math.sin(a);
+                    const inner = 5+age*15, outer = inner+10;
+                    ctx.strokeStyle = pulse.origins[i%pulse.origins.length].colour;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();ctx.moveTo(pulse.x+dx*inner,pulse.y+dy*inner);
+                    ctx.lineTo(pulse.x+dx*outer,pulse.y+dy*outer);ctx.stroke();
+                }
+            }
+            ctx.restore();
+        }
         update(dt,input,automatic) {
             const p=this.p, i=this.stage,f=this.field,fireLine=f.screenBottom;
-            if(this.defeated)return;
+            if(this.defeated || this.introduction!==null)return;
             // Carry a partial frame into the next earned recovery at the same rate.
             let healingTime=dt;
             while(healingTime>0 && this.recoveryQueue.length){
@@ -159,7 +240,6 @@
             this.fireIn-=dt;this.supportIn-=dt;
             this.invulnerable=Math.max(0,this.invulnerable-dt);
             this.cooldown=Math.max(0,this.cooldown-dt);
-            this.pulse=Math.max(0,this.pulse-dt);
             let x=input.x,y=input.y;
             if(automatic) {
                 this.pilotIn-=dt;
@@ -213,14 +293,8 @@
                 Math.hypot(p.x-this.target.x,p.y-this.target.y)<55) {
                 if(this.recruit(true))return;
             }
-            if(this.cooldown<=0 && (automatic || input.actions.includes('pulse') || input.keys.has('Space'))){
-                this.cooldown=this.enhanced?this.config.PULSE_SECONDS:this.config.BASE_PULSE_SECONDS;this.pulse=.42;
-                const radius=this.enhanced?this.config.PULSE_RADIUS:this.config.BASE_PULSE_RADIUS;
-                this.hazards=this.hazards.filter(h=>Math.hypot(h.x-p.x,h.y-p.y)>radius);
-                // A vertical energy wave starts at the player. It must intersect the screen to hit.
-                this.pulseX=p.x;
-                if(p.y>fireLine && Math.abs(p.x-this.bossX)<=f.bossHalf && this.hitKeeper(this.enhanced?this.config.PULSE_DAMAGE:this.config.BASE_PULSE_DAMAGE,true))return;
-            }
+            if(this.advancePulse(dt))return;
+            if(this.cooldown<=0 && (automatic || input.actions.includes('pulse') || input.keys.has('Space')))this.launchPulse();
             if(this.fireIn<=0){
                 this.fireIn=this.config.FIRE_SECONDS;
                 this.shots.push({x:p.x,y:p.y-27,vx:0,vy:-430,player:true,owner:'player',colour:'#edf1df'});
@@ -292,10 +366,7 @@
             if(this.blocked){
                 ctx.strokeStyle=hue;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(this.bossX-f.bossHalf,fireLine+3);ctx.lineTo(this.bossX+f.bossHalf,fireLine+3);ctx.stroke();
             }
-            if(this.pulse){
-                ctx.save();ctx.globalAlpha=this.pulse/.42*.55;ctx.strokeStyle=light;ctx.lineWidth=this.enhanced?6:2;
-                ctx.beginPath();ctx.moveTo(this.pulseX,p.y-15);ctx.lineTo(this.pulseX,fireLine);ctx.stroke();ctx.restore();
-            }
+            this.drawPulse(ctx);
             const total=i+Number(this.joined);
             for (let j=0;j<Math.min(6,i+1);j++) {
                 const v=this.cast[j], joined=j<total;
@@ -305,12 +376,15 @@
                 v.visual.bodyColor=c.CYCLE_PALETTES[j].body;
                 v.opacity=1;
                 v.visual.scale=1.1;
-                if (joined && this.pulse) {
-                    ctx.strokeStyle=c.CYCLE_PALETTES[j].outline;ctx.beginPath();
-                    ctx.moveTo(v.x,v.y-13);ctx.lineTo(550+(j-2)*8,356);ctx.stroke();
-                }
+
                 NL.drawCharacter(ctx,v,c,s.game.reducedMotion,null);
-                if(!joined){ctx.fillStyle='#eee9da';ctx.textAlign='center';ctx.font='bold 13px Arial';NL.drawLabel(ctx,'CONNECT',v.x,v.y-40);}
+                if(!joined){
+                    ctx.save();
+                    ctx.strokeStyle=light;ctx.lineWidth=1.5;ctx.beginPath();
+                    ctx.ellipse(v.x,v.y-13,21,30,0,0,Math.PI*2);ctx.stroke();
+                    ctx.fillStyle='#eee9da';ctx.textAlign='center';ctx.font='bold 13px Arial';
+                    NL.drawLabel(ctx,'CONNECT',v.x,v.y-47);ctx.restore();
+                }
             }
             ctx.fillStyle=this.invulnerable>0?'#e7b8a2':'#c2ccba';
             ctx.beginPath();ctx.ellipse(p.x,p.y-12,14,20,0,0,Math.PI*2);ctx.fill();
@@ -326,18 +400,11 @@
                 ctx.strokeStyle='#dce5da99';ctx.beginPath();ctx.moveTo(p.x,p.y+2);
                 ctx.lineTo(p.x-this.trailX*8,p.y+2-this.trailY*8);ctx.stroke();
             }
-            if (this.pulse) {
-                ctx.strokeStyle=light;ctx.beginPath();ctx.arc(p.x,p.y-12,this.pulse?18+(1-this.pulse/.4)*(this.enhanced?70:40):25,0,Math.PI*2);ctx.stroke();
-            }
             for(let j=0;j<this.support;j++) {
                 const unit=this.wings[j];unit.x=p.x+(j?57:-57);unit.y=p.y+6;
                 NL.drawCharacter(ctx,unit,c,s.game.reducedMotion,null);
-                ctx.font='12px Georgia';ctx.fillStyle='#d9decf';NL.drawLabel(ctx,String(6+j),unit.x,unit.y-32);
-                if (this.pulse) {ctx.beginPath();ctx.moveTo(p.x+(j?55:-55),p.y-12);ctx.lineTo(550,358);ctx.stroke();}
             }
             ctx.fillStyle='#eee9da';ctx.font='13px Arial';ctx.textAlign='center';
-            const instruction=s.finalStrike?'Together.':this.blocked?'Shielded · Reach '+c.CYCLE_PALETTES[i].name+' to connect':this.joined?'Stay below Keeper · Dodge the outlined rounds':instructions[i];
-            if(!this.defeated && !s.game.dialogue.line)NL.drawLabel(ctx,instruction,550,195,f.width-12);
             ctx.restore();
         }
     }

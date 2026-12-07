@@ -63,7 +63,7 @@
             const c = w.c;
             if (
                 !w.spawningEnabled ||
-                (NL.visitorTypes.has(d.specialType) && (!w.visitors || w.places.active)) ||
+                (NL.visitorTypes.has(d.specialType) && !w.visitors) ||
                 (!developerOverride && !this.introductionDue(d)) ||
                 d.active ||
                 w.views.has(d.id) ||
@@ -299,15 +299,16 @@
                     !d.permanentlyGone &&
                     d.encountersLeft > 0
             );
-            // Make one place through an ordinary routine exit, keeping the existing population cap.
-            // Followers keep their company; if everyone is staying, the introduction waits for room.
+            const visitorDue = w.visitors && w.time >= w.visitors.next;
+            const ordinaryCapacity = capacity - Number(!!w.visitors);
             const exitLead =
                 (c.WIDTH / 2 + c.RETURN.MARGIN) / c.RETURN.EDGE_SPEED + 1;
             const reserve =
                 newcomer && w.time >= this.nextBloodRelativeAt - exitLead;
+            // A full park makes room through the same routine departure used for family introductions.
             if (
-                reserve &&
-                people.length >= capacity &&
+                ((reserve && people.length >= ordinaryCapacity) ||
+                    (visitorDue && people.length >= capacity)) &&
                 !people.some((v) => v.state === 'leaving')
             ) {
                 const visitor = people
@@ -315,6 +316,7 @@
                         (v) =>
                             v.state === 'present' &&
                             !v.data.template &&
+                            !NL.visitorTypes.has(v.data.specialType) &&
                             !v.data.briefEncounter &&
                             v.data.follow.remaining <= 0 &&
                             v.pauseLeft <= 0
@@ -322,18 +324,20 @@
                     .sort((a, b) => a.visitLeft - b.visitLeft)[0];
                 if (visitor) this.depart(visitor);
             }
+            this.nextSpawn -= helping ? dt/rules.INTERVAL_FACTOR : dt;
+            const arrivalDue = this.nextSpawn <= 0;
+            if (arrivalDue) {
+                this.nextSpawn = 1/c.RETURN.ARRIVALS_PER_SECOND;
+                if (visitorDue && people.length < capacity && NL.inviteVisitor(w)) return;
+            }
             if (
                 newcomer &&
                 this.eligible(newcomer) &&
-                people.length < capacity
+                people.length < ordinaryCapacity
             ) {
                 if (this.arrive(newcomer)) return;
             }
-            this.nextSpawn -= helping ? dt/rules.INTERVAL_FACTOR : dt;
-            if (this.nextSpawn > 0) return;
-            this.nextSpawn = 1/c.RETURN.ARRIVALS_PER_SECOND;
-            if (people.length >= capacity - (reserve ? 1 : 0)) return;
-            if(NL.inviteVisitor(w))return;
+            if (!arrivalDue || people.length >= ordinaryCapacity - Number(!!reserve)) return;
             this.candidates.length = 0;
             let total = 0;
             for (const d of w.population) {

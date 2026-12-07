@@ -251,7 +251,6 @@ h2 {
 }
 #quote-screen {
     z-index: 4;
-    cursor: pointer;
 }
 .quote-card {
     width: min(760px, 85vw);

@@ -5,23 +5,16 @@
         constructor(game) {
             this.game = game;
             this.panel = game.ui['dialogue-panel'];
-            new ResizeObserver(([entry]) => {
-                if (!this.panel.hidden)
-                    document.body.style.setProperty('--dialogue-height', entry.borderBoxSize[0].blockSize + 'px');
-            }).observe(this.panel);
             this.panel.querySelector('button').onclick = () => this.advance();
         }
-        open({name='Narrator', colour='#e2e5cb', portrait, words, detail='', skill, done}) {
-            this.line = {name, colour, portrait, words, detail, done};
+        open({name='Narrator', colour='#e2e5cb', portrait, words, done}) {
+            this.line = {name, colour, portrait, words, done};
             this.fraction = 0;
             if (this.game.panel === 'control') {
                 this.game.panel = null;
                 this.game.syncUI();
             }
             this.panel.dataset.scene = this.game.keeperStory?.phase || this.game.scene;
-            const mark = this.game.ui['dialogue-skill'];
-            mark.hidden = !skill;
-            mark.innerHTML = skill ? NL.skillMark(skill, 'dialogue-ability') : '';
             this.game.input.releaseAll();
             this.panel.hidden = false;
             this.panel.style.setProperty('--voice', colour);
@@ -47,12 +40,10 @@
         }
         render(){
             if(!this.line)return;
-            const u=this.game.ui, {name,words,detail}=this.line;
+            const u=this.game.ui, {name,words}=this.line;
             const letters=Array.from(NL.t(words));
             u['dialogue-speaker'].textContent=NL.t(name);
             u['dialogue-line'].textContent=letters.slice(0,Math.floor(this.fraction*letters.length)).join('');
-            u['dialogue-detail'].textContent=NL.t(detail);
-            u['dialogue-detail'].hidden=!detail;
             u['dialogue-next'].textContent=NL.t(this.fraction<1?'Show line':'Continue')+' ▾';
         }
         tick(dt){
@@ -74,6 +65,7 @@
 (function(NL){
     NL.renderMemory=function(g){
         const w=g.world,u=g.ui;
+        u['memory-identity'].textContent=NL.protagonistIdentity(w);
         const earned=id=>w.completedEndings.has(id)||(!w.developmentUsed && g.discoveredEndings.has(id));
         const records=[
             ['FAMILY','At their table, there was always room for one more.'],

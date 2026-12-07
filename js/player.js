@@ -2,6 +2,8 @@
 (function () {
     'use strict';
     const NL = (globalThis.NumberLeft ||= {});
+    NL.protagonistIdentity = world => world?.keeperReleased ? 'The Creator' :
+        world?.protagonistRevealed || world?.rebellion?.unlocked ? 'The Seventh' : 'The Unknown';
     class Player {
         constructor(c) {
             this.x = c.WIDTH / 2;

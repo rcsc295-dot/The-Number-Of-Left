@@ -7,7 +7,8 @@
         moveToClick(event) {
             if(this.dialogue.line)return;
             if(this.scene==='first-meeting'){
-                if(event.type==='pointerdown' && event.button===0 && !this.panel && !this.frozen){
+                const lesson=this.meetingScene?.lesson;
+                if(lesson && lesson.completedAt===null && event.type==='pointerdown' && event.button===0 && !this.panel && !this.frozen){
                     const r=this.canvas.getBoundingClientRect();
                     this.meetingScene.destination=NL.meetingDestination(this.meetingScene,{
                         x:(event.clientX-r.left-this.offsetX)/this.scale,y:(event.clientY-r.top-this.offsetY)/this.scale});
@@ -75,8 +76,11 @@
                     this.panel=this.guideReturn||null;this.guideReturn=null;
                     this.input.releaseAll();
                     if(story?.phase==='battle')story.briefed=true;
-                    if(initialWorld)this.beginWorld(true);
-                    else {this.syncUI();(this.panel?this.ui.control:this.canvas).focus();}
+                    if(initialWorld){
+                        this.beginWorld(true);
+                        this.world.openingFade=false;
+                        this.world.reunionCueUntil=this.world.time+3.2;
+                    } else {this.syncUI();(this.panel?this.ui.control:this.canvas).focus();}
                 };
                 this.ui[name+'-finish'].onclick=finish;
                 this.ui[name+'-panel'].oncancel=e=>{
@@ -191,7 +195,9 @@
                     this.startQuote();
                 }
             };
-            this.ui['keeper-night'].onclick = () => this.keeperStory?.continueQuote();
+            this.ui['keeper-continue'].onclick = () => this.keeperStory?.continueQuote();
+            this.ui['connection-card'].oncancel = event => event.preventDefault();
+            this.ui['connection-next'].onclick = () => this.keeperStory?.battle?.advanceIntroduction();
 
             this.ui['enter-your-world'].onclick = () => {
                 const s=this.keeperStory;
@@ -219,7 +225,7 @@
                 this.returnToTitle();
                 this.ui['open-achievements'].focus();
             };
-            this.ui['quote-screen'].onclick = () => {
+            this.ui['quote-skip'].onclick = () => {
                 if (this.scene === 'quote' && !this.frozen && !this.panel) {
                     this.quote.skip();
                 }
@@ -283,6 +289,7 @@
         },
 
         keyDown(e) {
+            if (this.ui['connection-card'].open) return;
             if(this.dialogue.line && !this.panel && !this.paused){
                 if (e.code === 'Enter') {
                     e.preventDefault();
@@ -294,8 +301,12 @@
                 return;
             }
             if(this.scene==='first-meeting' && !this.panel && !this.frozen && !document.hidden){
-                if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','KeyJ','KeyK'].includes(e.code)){
-                    e.preventDefault();this.input.down(e.code,e.repeat,'world');
+                const lesson=this.meetingScene?.lesson;
+                const move=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.code);
+                const transfer=e.code==='KeyJ'?'take':e.code==='KeyK'?'give':null;
+                if(move||transfer)e.preventDefault();
+                if(lesson && lesson.completedAt===null && (move || transfer===lesson.type)){
+                    this.input.down(e.code,e.repeat,'world');
                 }
                 return;
             }

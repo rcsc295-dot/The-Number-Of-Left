@@ -43,22 +43,24 @@
         for(const key of attributes)if(node.hasAttribute(key))display(node,key);
         for(const child of node.childNodes)scan(child);
     }
-    function refresh(button){
+    function refresh(toggle){
         document.documentElement.lang=language;
         document.title=translate('The Number Left · Version 2.4');
-        button.lang=language==='en'?'zh-CN':'en';
-        button.textContent=language==='en'?'简体中文':'English';
+        toggle.dataset.selected=language;
+        for(const button of toggle.querySelectorAll('button'))
+            button.setAttribute('aria-pressed',String(button.dataset.locale===language));
         scan(document.body);
     }
     NL.bindLocalization=function(game){
-        const button=game.ui['language-switch'];
-        button.onclick=()=>{
-            if(game.scene!=='title'||game.panel)return;
-            language=language==='en'?'zh-CN':'en';
+        const toggle=game.ui['language-switch'];
+        toggle.onclick=event=>{
+            const locale=event.target.closest('button')?.dataset.locale;
+            if(!locale||locale===language||game.scene!=='title'||game.panel)return;
+            language=locale;
             try{localStorage.setItem(preference,language);}catch{}
-            refresh(button);
+            refresh(toggle);
         };
-        refresh(button);
+        refresh(toggle);
         new MutationObserver(records=>{
             for(const record of records){
                 if(record.type==='attributes')display(record.target,record.attributeName);

@@ -21,7 +21,8 @@
             this.rate=mode==='quick'?1.8:1;
             this.collectionEncounter = battleSettings?.collectionEncounter;
             this.saved={world:game.world,scene:game.scene,panel:game.panel,paused:game.paused,
-                endKind:game.endKind,ending:game.ending,endingReturnElapsed:game.endingReturnElapsed};
+                endKind:game.endKind,ending:game.ending,endingReturnElapsed:game.endingReturnElapsed,
+                meetingScene:game.meetingScene};
             this.world=mode==='normal'?game.world:new NL.World(game.c);
             if(mode!=='normal'){
                 this.world.developmentUsed=true;
@@ -47,6 +48,7 @@
                 this.mergeFrom=rect.width?{width:rect.width,bottom:rect.bottom,screen:this.game.ui['tv-screen'].clientHeight}:null;
             }
             this.game.dialogue.close();
+            this.game.ui['connection-card'].close();
             const leavingBattle=this.phase==='battle';
             this.phase=phase;this.age=0;
             const g=this.game,w=this.world;
@@ -140,6 +142,7 @@
         }
         exit() {
             this.game.dialogue.close();
+            this.game.ui['connection-card'].close();
             Object.assign(this.game,this.saved,{keeperStory:null,informationSignature:null,selectSignature:null});
             this.game.input.releaseAll();this.game.fit();this.game.syncUI();
         }
@@ -153,10 +156,11 @@
             const [speaker,words]=NL.revelation[this.lineIndex];
             const human=typeof speaker==='number', player=speaker==='player';
             this.game.dialogue.open({
-                name:human?this.cast[speaker].data.name:player?'You':'The Keeper',
+                name:human?this.cast[speaker].data.name:player?NL.protagonistIdentity(this.world):'The Keeper',
                 portrait:human||player?null:'assets/SVG/keeper/'+speaker+'.svg',
                 colour:human?this.world.c.CYCLE_PALETTES[speaker].outline:player?'#c5d0c6':'#cbd8b7',
                 words,done:()=>{
+                    if(this.lineIndex===1)this.world.protagonistRevealed=true;
                     if(++this.lineIndex===NL.revelation.length)this.enter('rebellion');
                     else this.showRevelation();
                 }
@@ -210,7 +214,7 @@
             case 'battle':this.battle.update(dt,g.input,this.automatic);return;
             case 'quote-fade':if(this.age>=1)this.enter('closure');return;
             case 'closure':return;
-            case 'quote':if(this.automatic && g.ui['story-auto'].checked && this.age>w.c.KEEPER_STORY.QUOTATION.length/22+1)this.continueQuote();return;
+            case 'quote':return;
             }
 
             if(this.age>=duration[this.phase]){
@@ -463,8 +467,7 @@
             u['keeper-words'].style.opacity=u['keeper-credit'].style.opacity=fading?String(1-NL.smooth(s.age)):'';
             u['keeper-words'].textContent=fading?text:text.slice(0,Math.floor(s.age*22));
             u['keeper-credit'].hidden=!text||(!fading && s.age<text.length/22);
-            u['keeper-continue'].hidden=p!=='quote' || s.age<text.length/22;
-            u['keeper-continue'].textContent='Continue ▾';
+            u['keeper-continue'].hidden=p!=='quote';
         }
         const meter=u['anger-meter'],r=w?.rebellion;
         meter.hidden=!ordinary||!r?.unlocked||w.keeperReleased||g.scene!=='world';

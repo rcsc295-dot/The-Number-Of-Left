@@ -439,7 +439,10 @@
 
         update(dt) {
             if(this.dialogue.line){
-                if(!this.frozen && !this.panel && !document.hidden && !this.keeperStory?.paused)this.dialogue.tick(dt);
+                if(!this.frozen && !this.panel && !document.hidden && !this.keeperStory?.paused){
+                    if(this.scene==='first-meeting')NL.animateMeeting(this,dt);
+                    this.dialogue.tick(dt);
+                }
                 this.input.endFrame();return;
             }
             this.collection.tick(dt);
@@ -469,7 +472,7 @@
             }
             if (this.keeperStory?.paused) { this.input.endFrame(); return; }
             if (this.scene === 'quote') {
-                this.quote.update(dt,true);
+                this.quote.update(dt);
                 if (this.quote.time >= this.quote.duration) {
                     this.quote = null;
                     NL.startMeeting(this);

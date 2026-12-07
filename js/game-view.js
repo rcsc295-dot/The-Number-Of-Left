@@ -149,6 +149,7 @@
                 NL.drawGameplayDemo(ctx, this.demo.time, c, this.reducedMotion);
             } else if (
                 this.scene === 'world' ||
+                this.scene === 'world-guide' ||
                 this.scene === 'ending' ||
                 (this.scene === 'end' &&
                     ['time', 'six-seven'].includes(this.endKind))

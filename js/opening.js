@@ -33,9 +33,9 @@
             );
         }
 
-        update(dt,automatic=false) {
+        update(dt) {
             const hold=this.c.QUOTE.LANDING_FADE+this.c.QUOTE.HOLD_SECONDS;
-            this.time=automatic || this.continuing ? this.time+dt : Math.min(hold,this.time+dt);
+            this.time=this.continuing ? this.time+dt : Math.min(hold,this.time+dt);
         }
     }
 

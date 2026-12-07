@@ -21,7 +21,7 @@
     }
     function invite(w){
         const state=w.visitors;
-        if(!state || w.time<state.next || w.places.active)return false;
+        if(!state || w.time<state.next)return false;
         // Introduce everyone once, then let unexpected returns vary. The traveller is rare.
         const roll=w.rng();
         const id=state.index<ids.length ? ids[state.index] :
@@ -47,7 +47,7 @@
         announce(w,v,copy[v.data.specialType][1]);
     }
     function interact(w,v){
-        if(!w.visitors || w.places.active)return;
+        if(!w.visitors)return;
         const d=v.data,id=d.specialType;
         if(!byId.has(id) || (v.state!=='present' && id!=='accidental-wanderer'))return;
         const distance=NL.distance(w.player,v);
@@ -93,7 +93,7 @@
     }
     function show(g){
         const toast=g.ui['visitor-toast'],w=g.world,s=w?.visitors;
-        if(!s || g.scene!=='world'||g.keeperStory||g.panel||g.paused||w.places.active){toast.hidden=true;return;}
+        if(!s || g.scene!=='world'||g.keeperStory||g.panel||g.paused){toast.hidden=true;return;}
         if(w.time>=s.until){
             s.current=s.notices.shift();
             if(s.current){
