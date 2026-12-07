@@ -49,7 +49,7 @@
         world.player.opportunities.push(token);
         const before = world.collectedIds.size;
         if (!token.startsWith('keeper-')) world.collectedIds.add(token);
-        if (before < world.collectedIds.size && !world.completedEndings.has('time') &&
+        if (!world.keeperReleased && before < world.collectedIds.size && !world.completedEndings.has('time') &&
             NL.collectionScore(world)>=world.c.COLLECTION_THRESHOLD) world.universePending=true;
         const milestone =
             Math.floor(

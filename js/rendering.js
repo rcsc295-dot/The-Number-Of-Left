@@ -161,7 +161,7 @@
                 typeof value === 'number' && value >= 1000
                     ? Math.trunc(value).toLocaleString('en-US')
                     : String(value);
-            ctx.fillText(
+            NL.drawLabel(ctx,
                 label === undefined ? text.padStart(2, '0') : text,
                 0,
                 0
@@ -170,7 +170,7 @@
                 const remaining = v.createGlow / c.FEEDBACK_SECONDS;
                 ctx.globalAlpha *= remaining;
                 ctx.fillStyle = c.PALETTE.ink;
-                ctx.fillText('+1', 17, reducedMotion ? -8 : -5-9*(1-remaining));
+                NL.drawLabel(ctx,'+1', 17, reducedMotion ? -8 : -5-9*(1-remaining));
                 ctx.strokeStyle = c.PALETTE.ink;
                 ctx.beginPath();
                 ctx.ellipse(0,35,reducedMotion?12:9+6*(1-remaining),4,0,0,Math.PI*2);

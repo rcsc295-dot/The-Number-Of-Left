@@ -94,7 +94,7 @@
                     ctx.fillStyle = c.PALETTE.ink;
                     ctx.font = '10px Georgia';
                     ctx.textAlign = 'center';
-                    ctx.fillText(
+                    NL.drawLabel(ctx,
                         v.data.relationship === 'FRIEND' ||
                             NL.isBloodRelative(v.data)
                             ? v.data.name
@@ -105,6 +105,17 @@
                     ctx.restore();
                 }
                 v.opacity = opacity;
+            }
+            const theft = w.visitorLoss;
+            if (theft?.until > w.time && this.scene === 'world') {
+                const remaining = theft.until - w.time;
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, remaining / 0.35);
+                ctx.fillStyle = '#a43a32';
+                ctx.font = 'bold 18px Georgia';
+                ctx.textAlign = 'center';
+                NL.drawLabel(ctx, '−' + theft.amount, theft.x, theft.y - 42 - (1.1 - remaining) * 18);
+                ctx.restore();
             }
             if (this.endKind === 'family' && this.scene === 'ending') {
                 w.family.render(ctx, this.reducedMotion);

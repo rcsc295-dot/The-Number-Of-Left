@@ -5,6 +5,7 @@
 
     Object.assign(NL.Game.prototype, {
         moveToClick(event) {
+            if(this.dialogue.line)return;
             if(this.scene==='first-meeting'){
                 if(event.type==='pointerdown' && event.button===0 && !this.panel && !this.frozen){
                     const r=this.canvas.getBoundingClientRect();
@@ -13,9 +14,6 @@
                     this.canvas.focus();
                 }
                 return;
-            }
-            if(event.type==='pointerdown' && this.keeperStory?.phase==='revelation' && event.button===0){
-                this.keeperStory.advanceDialogue();return;
             }
             if (!this.playing || this.panel || (event.type!=='pointermove' && event.button !== 0)) {
                 return;
@@ -194,13 +192,13 @@
                 }
             };
             this.ui['keeper-night'].onclick = () => this.keeperStory?.continueQuote();
-            this.ui['revelation-dialogue'].onclick=()=>this.keeperStory?.advanceDialogue();
+
             this.ui['enter-your-world'].onclick = () => {
                 const s=this.keeperStory;
                 if(s?.phase==='closure' && !s.paused && !this.frozen && !this.ui['enter-your-world'].hidden)s.enter('restored');
             };
-            this.ui['connection-card'].oncancel=e=>e.preventDefault();
-            this.ui['connection-card'].onclick=()=>this.keeperStory?.battle?.advanceIntroduction();
+            this.ui['memory-panel'].oncancel=e=>{e.preventDefault();this.showPanel('memory');};
+            this.ui['language-switch'].onclick=()=>NL.switchLanguage(this);
             this.ui.start.onclick = () => this.start();
             this.ui['replay-controls'].onclick = () => { this.instructionDemoTime = 0; };
             this.ui['open-background-story'].onclick = () => {
@@ -286,6 +284,11 @@
         },
 
         keyDown(e) {
+            if(this.dialogue.line && !this.panel){
+                if(e.target.closest?.('[data-language]'))return;
+                if(e.code==='Enter' || e.code==='Space'){e.preventDefault();if(!e.repeat)this.dialogue.advance();}
+                return;
+            }
             if(this.scene==='first-meeting' && !this.panel && !this.frozen && !document.hidden){
                 if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','KeyJ','KeyK'].includes(e.code)){
                     e.preventDefault();this.input.down(e.code,e.repeat,'world');
@@ -293,24 +296,10 @@
                 return;
             }
             if(this.scene==='collection'){if(e.code==='Escape'){e.preventDefault();this.ui['collection-home'].click();}return;}
-            if(this.ui['connection-card'].open){
-                if(e.code==='Enter'){
-                    e.preventDefault();
-                    if(!e.repeat){
-                        this.keeperStory.battle.advanceIntroduction();
-                    }
-                }
-                return;
-            }
             if(['instructions','battle-instructions','create-guide'].includes(this.panel))return;
             if (e.code === 'Space' && !e.target.closest?.('button,input,select,summary')) e.preventDefault();
             if(e.code==='Enter' && this.keeperStory?.phase==='quote' && !this.panel && !this.frozen){
                 e.preventDefault();if(!e.repeat)this.keeperStory.continueQuote();return;
-            }
-            if(e.code==='Enter' && this.keeperStory?.phase==='revelation' && !this.panel && !this.frozen){
-                e.preventDefault();
-                if(!e.repeat)this.keeperStory.advanceDialogue();
-                return;
             }
             if (e.code === 'Tab' && (this.panel || this.paused)) {
                 this.trapFocus(e);

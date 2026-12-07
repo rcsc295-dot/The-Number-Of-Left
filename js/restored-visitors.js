@@ -63,7 +63,7 @@
         }
         if(distance>17 || v.spentVisit || id==='independent')return;
         v.spentVisit=true;
-        let message=copy[id][2];
+        let message=copy[id][2], countStolen=0;
         const p=w.player;
         if(id==='lonely')NL.renewFollowing(w,d,'company');
         else {
@@ -74,12 +74,22 @@
                 p.opportunities.push(d.opportunities.pop());d.encountersLeft--;p.heldEncounters++;
             }else{
                 const count=id==='thief'?Math.min(2,p.heldEncounters):p.heldEncounters;
+                countStolen=count;
                 p.opportunities.splice(p.opportunities.length-count,count);p.heldEncounters-=count;
                 message=count?message.replace('{n}',String(count)):copy.empty;
             }
             w.meterPulse={direction:id==='generous'?'take':'give',time:w.c.METER_PULSE_SECONDS};
         }
-        w.revision++;announce(w,v,message);
+        w.revision++;
+        if (id === 'thief' && countStolen > 0) {
+            w.visitorLoss = {x: v.x, y: v.y, amount: countStolen, until: w.time + 1.1};
+            const notices = w.visitors;
+            notices.notices = notices.notices.filter(notice => notice.id !== id);
+            notices.notices.unshift({id, message});
+            notices.until = w.time;
+            v.state = 'departed';
+            w.recurrence.finishDeparture(v);
+        } else announce(w,v,message);
     }
     function show(g){
         const toast=g.ui['visitor-toast'],w=g.world,s=w?.visitors;

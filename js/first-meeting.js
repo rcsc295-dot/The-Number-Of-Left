@@ -38,9 +38,12 @@
         caption(g,text.see,text.move);
     }
     function caption(g,line,hint){
-        const a=g.ui['meeting-line'],b=g.ui['meeting-hint'];
-        if(a.textContent!==line)a.textContent=line;
-        if(b.textContent!==hint)b.textContent=hint;
+        const m=g.meetingScene,keeper=line===text.promise;
+        g.ui['meeting-hint'].textContent=keeper?'':hint;
+        if(!line || line===m.spoken)return;
+        m.spoken=line;
+        g.dialogue.open({name:keeper?'The Keeper':'Narrator', words:line,
+            portrait:keeper?'assets/SVG/keeper/friendly.svg':null});
     }
     function movePlayer(g,m,dt) {
         const x=g.input.x,y=g.input.y,n=Math.hypot(x,y);
@@ -125,7 +128,7 @@
             if(t>16.65 && t<17.95)walk(p,beside(her,-24,10),73,dt);
             line=t<18.85?text.loss:'';
         } else {
-            line=t<20.7?'':text.promise;
+            line=t<22.25?'':text.promise;
             hint=t>=20.7?'THE KEEPER':'';
         }
         if(t>=26){
@@ -168,7 +171,7 @@
             ctx.restore();
             if(count!=null){
                 ctx.textAlign='center';ctx.font='16px Georgia';ctx.fillStyle=kind==='scarf'?'#92692f':g.c.PALETTE.ink;
-                ctx.fillText(count,0,-44);
+                NL.drawLabel(ctx,count,0,-44);
             }
             ctx.restore();
         }
@@ -196,7 +199,7 @@
         if(m.arc && t-m.arc.at<.82){
             const {from,to}=m.arc,q=NL.clamp((t-m.arc.at)/.82,0,1);
             ctx.textAlign='center';ctx.font='bold 18px Georgia';ctx.fillStyle='#92692f';
-            ctx.fillText('+1',NL.lerp(from.x,to.x,q),NL.lerp(from.y,to.y,q)-29-29*Math.sin(Math.PI*q));
+            NL.drawLabel(ctx,'+1',NL.lerp(from.x,to.x,q),NL.lerp(from.y,to.y,q)-29-29*Math.sin(Math.PI*q));
         }
         ctx.restore();
     }

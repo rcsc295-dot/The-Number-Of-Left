@@ -427,14 +427,14 @@
                 const y = c.HEIGHT / 2;
                 ctx.font = `${NL.lerp(36, 66, t)}px Georgia, serif`;
                 ctx.globalAlpha = (reducedMotion ? t : 1) * (1 - reveal);
-                ctx.fillText(
+                NL.drawLabel(ctx,
                     FAMILY_LETTERS[i],
                     reducedMotion ? x : NL.lerp(this.origins[i].x, x, t),
                     reducedMotion ? y : NL.lerp(this.origins[i].y, y, t)
                 );
                 ctx.font = '42px Georgia, serif';
                 ctx.globalAlpha = reveal;
-                ctx.fillText(
+                NL.drawLabel(ctx,
                     words[i],
                     NL.lerp(x, c.WIDTH / 2 + positions[i][0], reveal),
                     NL.lerp(y, c.HEIGHT / 2 + positions[i][1], reveal)
@@ -450,10 +450,10 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = c.PALETTE.ink;
         ctx.font = '36px Georgia, serif';
-        ctx.fillText(v.data.letter, v.x, v.y);
+        NL.drawLabel(ctx,v.data.letter, v.x, v.y);
         ctx.font = '12px Arial, sans-serif';
         const showOld = v.feedback > c.FEEDBACK_SECONDS * 0.72;
-        ctx.fillText(
+        NL.drawLabel(ctx,
             String(number ?? (showOld ? v.previousNumber : v.data.encountersLeft)).padStart(
                 2,
                 '0'

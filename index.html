@@ -21,6 +21,7 @@
         <link rel="stylesheet" href="styles/field-guide.css">
     </head>
     <body>
+        <button data-language id="language-switch" class="small-button">简体中文</button>
         <canvas
             id="stage"
             tabindex="0"
@@ -30,6 +31,7 @@
         <header id="game-header" hidden>
             <div class="wordmark" id="wordmark" hidden>The Number Left.</div>
             <div class="tools">
+                <button data-panel="memory" id="open-memory" hidden>Memory</button>
                 <button id="relationships" data-panel="relationships" hidden>
                     Relationships</button
                 ><button
@@ -146,7 +148,7 @@
             </div>
         </section>
         <section id="first-meeting" aria-live="polite" hidden>
-            <small id="meeting-hint"></small><p id="meeting-line"></p>
+            <small id="meeting-hint"></small>
             <img id="opening-keeper" src="assets/SVG/keeper/friendly.svg" alt="" hidden>
         </section>
         <section
@@ -194,6 +196,13 @@
                 </div>
             </div>
         </section>
+        <dialog id="memory-panel" class="field-guide" hidden aria-labelledby="memory-title">
+            <h2 id="memory-title">Memory</h2>
+            <div id="memory-portrait"><img src="assets/SVG/characters/person.svg" alt="The woman with the ochre scarf"></div>
+            <p id="memory-objective"></p><p id="memory-score"></p>
+            <h3 id="fragment-count"></h3><ul id="memory-fragments"></ul>
+            <button data-close-panel>Back</button>
+        </dialog>
         <dialog id="instructions-panel" class="field-guide" hidden aria-labelledby="instructions-title">
             <h2 id="instructions-title">Meeting someone</h2>
             <p class="guide-lead">A number is how many future meetings you have with someone.</p>
@@ -463,9 +472,11 @@
             <button id="context-close" aria-label="Dismiss hint">×</button>
         </aside>
         <span id="keeper-transfer" hidden></span>
-        <button id="revelation-dialogue" hidden title="Click or press Enter to read or advance">
-            <span id="revelation-speaker"></span><span id="revelation-line"></span><small id="dialogue-next">Click or Enter to continue</small>
-        </button>
+        <section id="dialogue-panel" hidden aria-labelledby="dialogue-speaker">
+            <canvas id="dialogue-portrait" width="96" height="110" aria-hidden="true"></canvas>
+            <div><strong id="dialogue-speaker"></strong><p id="dialogue-line"></p><span id="dialogue-skill" hidden></span><small id="dialogue-detail"></small></div>
+            <button id="dialogue-next"></button>
+        </section>
         <img id="memory-keeper" alt="The Keeper" hidden>
         <div id="keeper-caption" hidden><strong id="keeper-heading"></strong><p id="keeper-line"></p></div>
         <div id="boss-meter" hidden>
@@ -479,12 +490,6 @@
             </div>
             <div id="skill-icons" aria-label="Companion abilities"></div><div class="combat-keys"><span id="combat-resources"></span></div>
         </div>
-        <dialog id="connection-card" aria-labelledby="connection-name">
-            <small>NEW CONNECTION</small>
-            <div class="connection-heading"><span id="connection-icon"></span><div><h2 id="connection-name"></h2><p id="connection-identity"></p></div></div>
-            <p id="connection-effect"></p><p class="healing-note">Restores 25% health over 5 seconds.</p>
-            <button class="read-next" id="connection-next" aria-label="Continue battle">Continue ▾</button>
-        </dialog>
         <section id="battle-loss" role="dialog" aria-labelledby="battle-loss-title" hidden>
             <h2 id="battle-loss-title" tabindex="-1">CONNECTION LOST</h2>
             <button id="battle-retry" class="primary">RETRY BATTLE</button>
@@ -535,6 +540,9 @@
         <script defer src="js/confrontation-stage.js"></script>
         <script defer src="js/keeper-story.js"></script>
         <script defer src="js/character-collection.js"></script>
+        <script defer src="js/zh.js"></script>
+        <script defer src="js/locale.js"></script>
+        <script defer src="js/dialogue.js"></script>
         <script defer src="js/game.js"></script>
         <script defer src="js/interface.js"></script>
         <script defer src="js/controls.js"></script>

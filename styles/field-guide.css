@@ -88,19 +88,7 @@
 
 #title-screen .menu-actions {margin-top:clamp(18px,4vh,38px);flex-wrap:wrap}
 .keeper-fight #information-panel.boss-screen {left:var(--boss-left,50%)}
-#connection-card {margin:auto;width:min(430px,88vw);padding:clamp(18px,3vw,32px);color:#eef0e7;background:#23322f;border:1px solid var(--voice);border-radius:6px}
-#connection-card::backdrop {background:#0b141aa8}
-#connection-card small {letter-spacing:.14em;color:#c8d4c9}
-.connection-heading {display:flex;gap:15px;align-items:center;margin:1em 0}
-.connection-heading h2 {margin:0;font:normal 28px Georgia,serif;color:var(--voice);text-transform:capitalize}
-.connection-heading p {margin:.3em 0;font-size:13px}
-#connection-icon {display:grid;place-items:center;width:46px;height:46px;padding:8px;color:var(--voice);border:1px solid currentColor;border-radius:5px}
-#connection-icon svg {width:100%;height:100%}
-#connection-effect {min-height:3em;line-height:1.45}
-.healing-note {padding-top:12px;border-top:1px solid #70867b;font-size:14px}
 .read-next,#keeper-continue,#dialogue-next {display:block;margin-left:auto;font:14px Arial,sans-serif;padding:8px}
-#connection-next {color:#fff0c9;border:1px solid currentColor}
-#connection-card:not([open]),.read-next[hidden],#keeper-continue[hidden]{display:none}
 
 #keeper-caption:not([hidden]) {pointer-events:auto}
 #dialogue-next {text-align:right}
@@ -144,7 +132,6 @@
 #world-closure:not([hidden]) > [hidden] {display:block!important;visibility:hidden}
 #first-meeting {position:fixed;inset:17% 6% auto;text-align:center;pointer-events:none;color:var(--ink)}
 #meeting-hint {font:500 clamp(12px,1.15vw,16px)/1.4 Arial,sans-serif;letter-spacing:.07em}
-#meeting-line {max-width:29em;margin:.5em auto;font:normal clamp(21px,2.65vw,37px)/1.28 Georgia,serif;text-wrap:balance}
 #opening-epigraph {max-width:36em;margin:0 auto 1.4rem;font:italic clamp(13px,1.25vw,17px)/1.5 Georgia,serif}
 #reunion-objective {margin:0;font:normal clamp(14px,1.5vw,21px)/1.2 Georgia,serif;text-align:center}
 #visitor-toast {position:fixed;right:2vw;top:clamp(68px,10vh,108px);width:min(23vw,268px);padding:12px;background:var(--paper);border:1px solid var(--line);display:flex;align-items:center;gap:10px;pointer-events:none;z-index:25;color:var(--ink)}
@@ -153,3 +140,30 @@
 #visitor-toast small{text-transform:uppercase;letter-spacing:.1em;font-size:10px}#visitor-toast strong{margin:.3em 0;font:600 16px Georgia,serif}#visitor-toast span{font-size:13px;line-height:1.35}
 
 
+
+#dialogue-panel {position:fixed;z-index:22;left:50%;bottom:2vh;transform:translateX(-50%);width:min(94vw,960px);box-sizing:border-box;display:grid;grid-template-columns:clamp(52px,7vw,92px) 1fr;gap:1rem;padding:clamp(12px,2vh,22px) clamp(14px,2vw,30px);padding-bottom:2.3rem;border-radius:12px;background:#1d3027;color:#f5f2e7;text-align:left;box-shadow:0 2px 14px #18251c24}
+#dialogue-panel[hidden]{display:none}
+#dialogue-portrait{width:100%;height:clamp(54px,10vh,92px);align-self:center;object-fit:contain}
+#dialogue-panel>div{border-left:1px solid #758b76;padding-left:1rem}
+#dialogue-speaker{color:var(--voice);font:600 .83rem system-ui;letter-spacing:.08em;text-transform:uppercase}
+#dialogue-line{margin:.4rem 0;font:normal clamp(16px,1.65vw,22px)/1.45 Georgia,serif;min-height:2.8em}
+#dialogue-next{position:absolute;right:1.2rem;bottom:.4rem;color:#f2f0e5;background:none;border:0;cursor:pointer;padding:.25rem .6rem}
+body:has(#dialogue-panel:not([hidden])) #stage{transform:translateY(-10vh)}
+#language-switch{position:fixed;z-index:18;left:1rem;top:.6rem}
+body:has(#game-header:not([hidden])) #language-switch{top:auto;bottom:.6rem}
+#memory-panel img{height:6rem;filter:sepia(.95) saturate(1.9) brightness(1.45)}
+#memory-portrait{position:relative;width:4rem;display:inline-grid;place-items:center}
+#memory-portrait::after{content:"";position:absolute;top:34%;left:50%;width:1rem;height:.75rem;background:#b18648;clip-path:polygon(0 0,85% 0,100% 100%,46% 59%,0 40%)}
+:lang(zh-CN){font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;line-break:strict}
+.dialog-language{display:block;margin:.65rem 0 0 auto}
+
+body:has(#dialogue-panel[data-scene="revelation"]:not([hidden])) {background:#090e0c}
+#dialogue-skill:not([hidden]){display:inline-block;width:1.45rem;height:1.45rem;margin-right:.45rem;color:var(--voice);vertical-align:middle}
+#dialogue-skill svg{width:100%;height:100%}
+@media(max-width:1050px){
+    body:has(#dialogue-panel:not([hidden])) #language-switch{top:.5rem;bottom:auto;left:.5rem;z-index:36;background:var(--paper)}
+}
+
+body.keeper-fight:has(#dialogue-panel:not([hidden])) #player-meter{bottom:calc(var(--dialogue-height, 9rem) + 3vh)}
+body.keeper-fight:has(#dialogue-panel:not([hidden])) #character-toast{visibility:hidden}
+.read-next[hidden],#keeper-continue[hidden]{display:none}

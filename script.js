@@ -28,6 +28,9 @@
         require('./js/confrontation-stage.js');
         require('./js/keeper-story.js');
         require('./js/character-collection.js');
+        require('./js/zh.js');
+        require('./js/locale.js');
+        require('./js/dialogue.js');
         require('./js/game.js');
         require('./js/interface.js');
         require('./js/controls.js');

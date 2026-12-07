@@ -237,12 +237,12 @@
                 ctx.closePath();
                 ctx.stroke();
             }
-            ctx.fillText(p.label, 0, 18);
+            NL.drawLabel(ctx,p.label, 0, 18);
             ctx.restore();
         }
         if (world.places.city) {
             ctx.font = '11px Georgia';
-            ctx.fillText(
+            NL.drawLabel(ctx,
                 'City ' + (world.places.city + 1),
                 world.c.WIDTH / 2,
                 NL.environment(world.c).y + NL.environment(world.c).ry - 12

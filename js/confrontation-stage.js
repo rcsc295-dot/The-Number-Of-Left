@@ -129,33 +129,14 @@
                 const g=this.story.game,u=g.ui,skill=NL.companionSkills[this.stage],palette=g.c.CYCLE_PALETTES[this.stage];
                 g.collection.unlock(['memory-'+palette.name.toLowerCase()],true);
                 g.input.releaseAll();
-                u['connection-card'].style.setProperty('--voice',palette.outline);
-                u['connection-name'].textContent=skill.name;
-                u['connection-identity'].textContent=palette.name.toUpperCase()+' · '+NL.memories[this.stage][0];
-                u['connection-icon'].innerHTML=NL.skillMark(skill,'reading-skill');
-                u['connection-effect'].textContent='';
-                u['connection-next'].hidden=true;
-                u['connection-card'].showModal();
+                g.dialogue.open({
+                    name:palette.name+' · '+NL.memories[this.stage][0],colour:palette.outline,
+                    skill,words:skill.description,detail:skill.name+' · Restores 25% health over 5 seconds.',
+                    done:()=>{this.introduction=null;this.resolvePhase();}
+                });
                 return true;
             }
             return this.resolvePhase();
-        }
-        readIntroduction(dt){
-            this.readTime+=dt;
-            const g=this.story.game, text=NL.companionSkills[this.introduction].description, duration=text.length*g.c.DIALOGUE.CHAR_SECONDS;
-            const shown=text.slice(0,Math.floor(this.readTime/g.c.DIALOGUE.CHAR_SECONDS));
-            if(g.ui['connection-effect'].textContent!==shown)g.ui['connection-effect'].textContent=shown;
-            g.ui['connection-next'].hidden=this.readTime<duration;
-            if(this.story.automatic && this.readTime>duration+2.5)this.advanceIntroduction();
-        }
-        advanceIntroduction(){
-            if(this.introduction===null)return;
-            const g=this.story.game,duration=NL.companionSkills[this.introduction].description.length*g.c.DIALOGUE.CHAR_SECONDS;
-            if(this.readTime<duration){this.readTime=duration+.001;this.readIntroduction(0);return;}
-            this.introduction=null;
-            g.ui['connection-card'].close();
-            g.input.releaseAll();g.canvas.focus();
-            this.resolvePhase();
         }
         update(dt,input,automatic) {
             const p=this.p, i=this.stage,f=this.field,fireLine=f.screenBottom;
@@ -328,7 +309,7 @@
                     ctx.moveTo(v.x,v.y-13);ctx.lineTo(550+(j-2)*8,356);ctx.stroke();
                 }
                 NL.drawCharacter(ctx,v,c,s.game.reducedMotion,null);
-                if(!joined){ctx.fillStyle='#eee9da';ctx.textAlign='center';ctx.font='bold 13px Arial';ctx.fillText('CONNECT',v.x,v.y-40);}
+                if(!joined){ctx.fillStyle='#eee9da';ctx.textAlign='center';ctx.font='bold 13px Arial';NL.drawLabel(ctx,'CONNECT',v.x,v.y-40);}
             }
             ctx.fillStyle=this.invulnerable>0?'#e7b8a2':'#c2ccba';
             ctx.beginPath();ctx.ellipse(p.x,p.y-12,14,20,0,0,Math.PI*2);ctx.fill();
@@ -350,12 +331,12 @@
             for(let j=0;j<this.support;j++) {
                 const unit=this.wings[j];unit.x=p.x+(j?57:-57);unit.y=p.y+6;
                 NL.drawCharacter(ctx,unit,c,s.game.reducedMotion,null);
-                ctx.font='12px Georgia';ctx.fillStyle='#d9decf';ctx.fillText(String(6+j),unit.x,unit.y-32);
+                ctx.font='12px Georgia';ctx.fillStyle='#d9decf';NL.drawLabel(ctx,String(6+j),unit.x,unit.y-32);
                 if (this.pulse) {ctx.beginPath();ctx.moveTo(p.x+(j?55:-55),p.y-12);ctx.lineTo(550,358);ctx.stroke();}
             }
             ctx.fillStyle='#eee9da';ctx.font='13px Arial';ctx.textAlign='center';
             const instruction=s.finalStrike?'Together.':this.blocked?'Shielded · Reach '+c.CYCLE_PALETTES[i].name+' to connect':this.joined?'Stay below Keeper · Dodge the outlined rounds':instructions[i];
-            if(!this.defeated)ctx.fillText(instruction,550,195,f.width-12);
+            if(!this.defeated && !s.game.dialogue.line)NL.drawLabel(ctx,instruction,550,195,f.width-12);
             ctx.restore();
         }
     }

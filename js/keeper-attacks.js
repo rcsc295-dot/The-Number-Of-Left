@@ -83,7 +83,7 @@
             } else ctx.arc(h.x,h.y,h.r,0,Math.PI*2);
             ctx.fill();ctx.stroke();
             if(h.shape==='digit'){
-                ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillStyle='#25312c';ctx.fillText('0',h.x,h.y+3.5);
+                ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillStyle='#25312c';NL.drawLabel(ctx,'0',h.x,h.y+3.5);
             }
         }
     }

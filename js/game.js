@@ -47,9 +47,11 @@
             this.ui['held-segments'].innerHTML = '<i></i>'.repeat(
                 c.HELD_METER_SEGMENTS
             );
+            this.dialogue = new NL.Dialogue(this);
             this.collection = new NL.CharacterCollection(this);
             this.onEncounter = view=>this.collection.encounter(view);
             this.collection.bind();
+            NL.bindLocalization(this);
             this.buildControlPanel();
             this.bind();
             this.fit();
@@ -61,13 +63,13 @@
         get frozen() {
             return (
                 this.paused ||
-                this.panel === 'instructions' || this.panel === 'battle-instructions' ||
+                this.panel === 'memory' || this.panel === 'instructions' || this.panel === 'battle-instructions' ||
                 this.panel === 'create-guide' || this.panel === 'journal' || this.panel === 'credits'
             );
         }
 
         get inputMode() {
-            if (!this.playing || this.panel || document.hidden) return 'cinematic';
+            if (this.dialogue?.line || !this.playing || this.panel || document.hidden) return 'cinematic';
             return this.keeperStory?.phase === 'battle' ? 'combat' : 'world';
         }
 
@@ -101,6 +103,7 @@
         }
 
         returnToTitle() {
+            this.dialogue.close();
             if (this.keeperStory) {
                 const preview = this.keeperStory.mode !== 'normal';
                 this.keeperStory.exit();
@@ -435,6 +438,10 @@
         }
 
         update(dt) {
+            if(this.dialogue.line){
+                if(!this.frozen && !this.panel && !document.hidden && !this.keeperStory?.paused)this.dialogue.tick(dt);
+                this.input.endFrame();return;
+            }
             this.collection.tick(dt);
             if (['instructions','create-guide'].includes(this.panel) && !document.hidden)this.instructionDemoTime += dt;
             if (this.frozen || document.hidden) {

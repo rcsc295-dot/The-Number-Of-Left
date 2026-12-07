@@ -67,7 +67,7 @@
     }
 
     function checkTakenEnding(world) {
-        if (world.universePending && !world.sixSevenProgress.pending && claimEnding(world, 'time')) {
+        if (!world.keeperReleased && world.universePending && !world.sixSevenProgress.pending && claimEnding(world, 'time')) {
             world.universePending = false;
         }
     }

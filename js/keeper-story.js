@@ -45,6 +45,7 @@
                 // Direct CONTROL entry can start from a closed caption or ordinary TV.
                 this.mergeFrom=rect.width?{width:rect.width,bottom:rect.bottom,screen:this.game.ui['tv-screen'].clientHeight}:null;
             }
+            this.game.dialogue.close();
             const leavingBattle=this.phase==='battle';
             this.phase=phase;this.age=0;
             const g=this.game,w=this.world;
@@ -55,7 +56,7 @@
             }
             if (phase==='revelation') {
                 this.lineIndex=0;
-                this.lineTime=0;
+                this.showRevelation();
             } else if (phase==='opening') {
                 this.phase='first-meeting';NL.startMeeting(g);
             } else if(phase==='assistance') {
@@ -80,33 +81,7 @@
                 this.battle=new NL.KeeperBattle(this,5);
                 this.battle.hp=0;this.battle.joined=true;
             } else if(phase==='restored') {
-                w.powerLocked=false;w.keeperReleased=true;w.keeper.until=0;w.keeper.pending.length=0;w.rebellion.unlocked=false;
-                w.universePending=false;w.restoredAt=w.time;
-                // Re-Creation resumes this run. A preview owns a different world.
-                if(this.mode==='normal' && !w.developmentUsed)
-                    for(const id of g.discoveredEndings)w.completedEndings.add(id);
-                if(w.completedEndings.has('family'))w.family.reset();
-                if(w.completedEndings.has('six-seven'))NL.resetSixSevenProgress(w);
-                w.hints.current=null;w.hints.queue.length=0;w.hints.gap=0;w.hints.time=0;
-                for(const id of NL.endingHints)w.hints.seen.delete(id);
-                delete w.hints.sevenReminderAt;
-
-                w.socialClock.nextAllowedAt=Math.max(w.socialClock.nextAllowedAt,w.socialClock.time+6);
-                w.restoredPalette=w.c.CYCLE_PALETTES[0];
-                NL.setEpiloguePlaces(w,this.mode!=='normal');
-                w.completionMemories=this.cast.map(v=>v.data.name);
-                w.television.collectionUnlocked=false;
-                this.automatic=false;
-                if(this.mode==='normal') {
-                    g.recordDiscovery('recreation');
-                    if(!w.developmentUsed && !w.visitors)NL.enableVisitors(w);
-                    this.exit();
-                }
-                else w.completedEndings.add('recreation');
-                if(!w.createGuideShown){
-                    w.createGuideShown=true;
-                    g.showPanel('create-guide');
-                } else if(this.mode !== 'normal') g.syncUI();
+                this.recreateWorld();
                 return;
             }
             if(leavingBattle || phase==='battle' || phase==='victory')g.fit();
@@ -117,30 +92,78 @@
                 g.showPanel('battle-instructions');
             }
         }
+        recreateWorld() {
+            const g = this.game;
+            const previous = this.world;
+            const genuine = this.mode === 'normal' && !previous.developmentUsed;
+            const history = {
+                collectedMeetings: NL.collectionScore(previous),
+                narrative: previous.narrative.history.slice(),
+                keeperEvents: new Set(previous.keeper.seen),
+                guidance: new Set(previous.hints.seen),
+                companions: this.cast.map(view => view.data.name)
+            };
+
+            g.resetGameplayState(false);
+            const restored = g.world;
+            restored.historyBeforeRecreation = history;
+            restored.completedEndings = new Set(previous.completedEndings);
+            if (genuine) {
+                for (const id of g.discoveredEndings) restored.completedEndings.add(id);
+            }
+            restored.keeperReleased = true;
+            restored.restoredAt = 0;
+            restored.developmentUsed = !genuine;
+            restored.hints.current = null;
+            restored.hints.queue.length = 0;
+            restored.restoredPalette = restored.c.CYCLE_PALETTES[0];
+            restored.socialClock.nextAllowedAt = 6;
+            if (restored.completedEndings.has('family')) restored.family.reset();
+
+            if (this.mode === 'normal') {
+                g.keeperStory = null;
+                g.recordDiscovery('recreation');
+                if (genuine) NL.enableVisitors(restored);
+            } else {
+                this.world = restored;
+                this.automatic = false;
+                this.paused = false;
+                this.battle = null;
+                this.losses = null;
+                restored.completedEndings.add('recreation');
+            }
+            g.meetingScene = null;
+            g.guideReturn = null;
+            g.fit();
+            g.showPanel('create-guide');
+        }
         exit() {
-            this.game.ui['connection-card'].close();
+            this.game.dialogue.close();
             Object.assign(this.game,this.saved,{keeperStory:null,informationSignature:null,selectSignature:null});
             this.game.input.releaseAll();this.game.fit();this.game.syncUI();
         }
         continueQuote(){
             if(this.phase!=='quote' || this.paused || this.game.frozen)return;
-            const reveal=this.game.c.KEEPER_STORY.QUOTATION.length/22;
+            const reveal=NL.t(this.game.c.KEEPER_STORY.QUOTATION).length/22;
             if(this.age<reveal)this.age=reveal;
             else this.enter('quote-fade');
         }
-        advanceDialogue() {
-            if(this.phase!=='revelation' || this.paused || this.game.frozen || this.game.panel)return;
-            const reveal=NL.revelation[this.lineIndex][1].length*this.world.c.DIALOGUE.CHAR_SECONDS;
-            if(this.lineTime<reveal) this.lineTime=reveal;
-            else this.nextLine();
-        }
-        nextLine() {
-            if(this.lineIndex+1===NL.revelation.length) this.enter('rebellion');
-            else {this.lineIndex++;this.lineTime=0;}
+        showRevelation() {
+            const [speaker,words]=NL.revelation[this.lineIndex];
+            const human=typeof speaker==='number', player=speaker==='player';
+            this.game.dialogue.open({
+                name:human?this.cast[speaker].data.name:player?'You':'The Keeper',
+                portrait:human||player?null:'assets/SVG/keeper/'+speaker+'.svg',
+                colour:human?this.world.c.CYCLE_PALETTES[speaker].outline:player?'#c5d0c6':'#cbd8b7',
+                words,done:()=>{
+                    if(++this.lineIndex===NL.revelation.length)this.enter('rebellion');
+                    else this.showRevelation();
+                }
+            });
         }
         update(dt) {
             if(this.paused || (this.phase==='battle' && this.battle.defeated))return;
-            if(this.phase==='battle' && this.battle.introduction!==null){this.battle.readIntroduction(dt);return;}
+            if(this.phase==='battle' && this.battle.introduction!==null)return;
             const w=this.world,g=this.game;
             const strike=this.finalStrike;
             dt*=this.rate;this.age+=dt;
@@ -182,13 +205,7 @@
                 if(this.age>=7)this.enter('punishment');
                 return;
             }
-            case 'revelation': {
-                const length=NL.revelation[this.lineIndex][1].length, pace=w.c.DIALOGUE;
-                this.lineTime+=dt;
-                const hold=NL.clamp(length*.052,pace.MIN_HOLD,pace.MAX_HOLD);
-                if(this.automatic && this.lineTime>=length*pace.CHAR_SECONDS+hold)this.nextLine();
-                return;
-            }
+            case 'revelation':return;
             case 'battle':this.battle.update(dt,g.input,this.automatic);return;
             case 'quote-fade':if(this.age>=1)this.enter('closure');return;
             case 'closure':return;
@@ -242,7 +259,7 @@
             }
             ctx.fillStyle='#090e0c';ctx.fillRect(-4000,-4000,9100,8700);
             ctx.textAlign='center';
-            const line=(text,y,size,color='#f0eee6')=>{ctx.font=size+'px Georgia';ctx.fillStyle=color;ctx.fillText(text,550,y,935);};
+            const line=(text,y,size,color='#f0eee6')=>{ctx.font=size+'px Georgia';ctx.fillStyle=color;NL.drawLabel(ctx,text,550,y,935);};
             if(p==='credits'){
                     const top=485-t*165;
                     ['A WORLD CREATED BY','DIRECTED BY','EVERY ENCOUNTER ARRANGED BY','EVERY ENDING DECIDED BY'].forEach((role,i)=>{
@@ -257,7 +274,7 @@
                 if(a<2.7){
                     ctx.globalAlpha=NL.smooth(a/.32);
                     for(const [i,word] of ['HAPPY','ENDING'].entries()){
-                        ctx.font='52px Georgia';ctx.fillStyle='#eee9df';ctx.fillText(word,[443,651][i]+split[i],330);
+                        ctx.font='52px Georgia';ctx.fillStyle='#eee9df';NL.drawLabel(ctx,word,[443,651][i]+split[i],330);
                     }
                     ctx.globalAlpha=1;
                 }
@@ -409,26 +426,10 @@
         cap.hidden=!['wrath','punishment'].includes(p);
         
         
-        if(!cap.hidden){u['keeper-heading'].textContent='The Keeper';const words=p==='wrath'?'I gave you everything.':"And now I'll take it all back.";
+        if(!cap.hidden){u['keeper-heading'].textContent='The Keeper';const words=NL.t(p==='wrath'?'I gave you everything.':"And now I'll take it all back.");
             const progress=p==='punishment'?Math.min(1,s.age/4.5):Math.min(1,s.age/1.2);
             u['keeper-line'].textContent=words.slice(0,Math.ceil(progress*words.length));}
         const actor=u['memory-keeper'];
-        const dialogue=u['revelation-dialogue'];
-        dialogue.hidden=p!=='revelation';
-        
-        if(!dialogue.hidden){
-            const [speaker,words]=NL.revelation[s.lineIndex];
-            const keeper=typeof speaker==='string';
-            const name=speaker==='player'?'You':keeper?'The Keeper':s.cast[speaker].data.name;
-            if(u['revelation-speaker'].textContent!==name) {
-                u['revelation-speaker'].textContent=name;
-                dialogue.style.setProperty('--voice',keeper?'#eee9da':w.c.CYCLE_PALETTES[speaker].outline);
-            }
-            u['dialogue-next'].textContent=s.lineTime>=words.length*w.c.DIALOGUE.CHAR_SECONDS?'Continue ▾':'';
-            const shown=words.slice(0,Math.floor((s.lineTime+.000001)/w.c.DIALOGUE.CHAR_SECONDS));
-            if(u['revelation-line'].textContent!==shown)u['revelation-line'].textContent=shown;
-            if(dialogue.getAttribute('aria-label')!==name+' — '+words)dialogue.setAttribute('aria-label',name+' — '+words);
-        }
         const bodyOnStage=['wrath','punishment','transform'].includes(p);
         actor.hidden=p!=='revelation' && !bodyOnStage;
         if(!actor.hidden){const mood=bodyOnStage?'angry-red':NL.revelation[s.lineIndex][2];
@@ -457,7 +458,7 @@
             });
         }
         if(!u['keeper-night'].hidden){
-            const text=(p==='quote'||fading)?g.c.KEEPER_STORY.QUOTATION:'';
+            const text=(p==='quote'||fading)?NL.t(g.c.KEEPER_STORY.QUOTATION):'';
             u['keeper-words'].style.opacity=u['keeper-credit'].style.opacity=fading?String(1-NL.smooth(s.age)):'';
             u['keeper-words'].textContent=fading?text:text.slice(0,Math.floor(s.age*22));
             u['keeper-credit'].hidden=!text||(!fading && s.age<text.length/22);

@@ -264,7 +264,6 @@ button:disabled {
 @keyframes meter-arrival {from{opacity:0;transform:translateY(5px)}}
 #memory-keeper {position:fixed;left:50%;top:16%;transform:translateX(-50%);height:min(16vh,140px);pointer-events:none;z-index:4}
 #memory-keeper.enter-tv {left:calc(6% + var(--travel)*44%);top:calc(81% - var(--travel)*65%);opacity:calc(1 - var(--travel));height:100px}
-#revelation-dialogue {position:fixed;z-index:5;left:50%;top:62%;transform:translateX(-50%);width:min(88vw,710px);min-height:5.4em;border:0;background:transparent;cursor:pointer;text-align:center;color:var(--voice);font:clamp(18px,2.1vw,24px)/1.45 Georgia,serif}
 #revelation-speaker {display:block;font:600 .66em/1.6 Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.55em}
 #revelation-line {display:block;min-height:2.9em}
 #keeper-transfer {position:fixed;left:calc(9% + var(--transfer)*80%);bottom:calc(10% + sin(var(--transfer)*3.14159)*12%);font:26px Georgia;color:var(--ink);z-index:5;pointer-events:none}

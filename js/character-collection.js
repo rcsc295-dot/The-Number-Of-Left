@@ -74,7 +74,7 @@
         tick(dt) {
             const g=this.game, visible=g.scene==='world' && !g.panel && !g.frozen && (!g.keeperStory||g.keeperStory.phase==='battle');
             g.ui['character-toast'].hidden=!visible || this.toastTime<=0;
-            if(visible && !g.ui['connection-card'].open)this.toastTime=Math.max(0,this.toastTime-dt);
+            if(visible && !g.dialogue.line)this.toastTime=Math.max(0,this.toastTime-dt);
         }
         render() {
             const u=this.game.ui, cards=[];
@@ -103,7 +103,7 @@
                 const id=select.value;
                 if(action==='spawn'){g.dev.run('collection-spawn');return;}
                 if(action==='reset'){
-                    if(!confirm('Reset all Character Collection discoveries?'))return;
+                    if(!confirm(NL.t('Reset all Character Collection discoveries?')))return;
                     this.found.clear();this.toastTime=0;this.save();
                 } else this.unlock(action==='all'?this.entries.map(e=>e.id):[id]);
                 g.dev.message='Character Collection: '+this.entries.filter(e=>this.found.has(e.id)).length+'/'+this.entries.length+' discovered.';
@@ -139,7 +139,7 @@
                 dev.selectedId=w.family.letters[index].id;
             } else {
                 const index=w.c.CYCLE_PALETTES.findIndex(p=>'memory-'+p.name.toLowerCase()===id);
-                new NL.KeeperStory(this.game,'interactive',id==='keeper'?'intro':'battle',{stage:Math.max(0,index),rewards:[]});
+                new NL.KeeperStory(this.game,'interactive',id==='keeper'?'opening':'battle',{stage:Math.max(0,index),rewards:[]});
                 if(id==='keeper'){this.game.panel=null;this.game.syncUI();}
             }
         }

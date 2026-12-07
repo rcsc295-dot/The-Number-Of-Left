@@ -111,7 +111,7 @@
         const friendX=phase>5.6?780-20*NL.smooth((phase-5.6)/.9):780;
         if(NL.guideFigure?.complete && NL.guideFigure.naturalWidth){
             ctx.drawImage(NL.guideFigure,friendX-14,365,30,36);
-            ctx.textAlign='center';ctx.fillStyle=config.PALETTE.ink;ctx.font='14px Arial';ctx.fillText(demo.recipientCount,friendX,354);
+            ctx.textAlign='center';ctx.fillStyle=config.PALETTE.ink;ctx.font='14px Arial';NL.drawLabel(ctx,demo.recipientCount,friendX,354);
         }else NL.drawCharacter(ctx,figure(friendX,demo.recipientCount,1),config,reducedMotion);
         if(phase<1.7 || phase>5.6){
             ctx.strokeStyle='#709f97';ctx.beginPath();ctx.ellipse(phase<1.7?394:demo.playerX,402,10+phase%1*7,4,0,0,Math.PI*2);ctx.stroke();
@@ -126,9 +126,9 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = config.PALETTE.ink;
         ctx.font = '12px Arial, sans-serif';
-        ctx.fillText(`HELD ${demo.held}`, demo.playerX, 335);
+        NL.drawLabel(ctx,`HELD ${demo.held}`, demo.playerX, 335);
         ctx.font = '16px Arial, sans-serif';
-        ctx.fillText(demo.label, config.WIDTH / 2, 485);
+        NL.drawLabel(ctx,demo.label, config.WIDTH / 2, 485);
         let progress = null;
         let fromX;
         let toX;
@@ -149,7 +149,7 @@
         }
         if (progress !== null) {
             ctx.font = '21px Georgia, serif';
-            ctx.fillText(
+            NL.drawLabel(ctx,
                 '1',
                 NL.lerp(fromX, toX, progress),
                 NL.lerp(fromY, toY, progress) -
@@ -179,10 +179,10 @@
                 ctx.save();if(count===null)ctx.filter='brightness(.16)';
                 ctx.drawImage(NL.guideFigure,x-30,94,60,70);ctx.restore();
             }
-            if(count!==null)ctx.fillText(count,x,85);
+            if(count!==null)NL.drawLabel(ctx,count,x,85);
         }
         ctx.fillStyle='#283f37';ctx.font='21px Arial';
-        ctx.fillText('TIME HELD   '+(take&&!give?1:0),330,30);
+        NL.drawLabel(ctx,'TIME HELD   '+(take&&!give?1:0),330,30);
         ctx.strokeStyle='#56877b';ctx.lineWidth=2;ctx.beginPath();
         ctx.ellipse(t<4?185:428-58*follow,164,18,5,0,0,Math.PI*2);ctx.stroke();
         if(t<1.6 && NL.guideMouse.naturalWidth){
@@ -191,7 +191,7 @@
         }
         const cue=t<2?'Click the ground to approach':t<4?'J   ·   Take one meeting':t<6.5?'Walk to someone else':
             t<8.5?'K   ·   Give the fifth meeting':t<10.5?'Five meetings · A new friend':'Your friend walks with you';
-        ctx.fillText(cue,330,228);
+        NL.drawLabel(ctx,cue,330,228);
     }
     function drawCreateLesson(ctx,time,c,reducedMotion) {
         const hold=c.CREATE_HOLD_SECONDS, t=time%(hold+3.8);
@@ -199,15 +199,15 @@
         ctx.clearRect(0,0,660,185);
         ctx.fillStyle='#e1e6d6';ctx.beginPath();ctx.ellipse(330,121,271,42,0,0,Math.PI*2);ctx.fill();
         ctx.textAlign='center';ctx.fillStyle='#315247';ctx.font='20px Arial';
-        ctx.fillText('TIME HELD   0',330,25);
+        NL.drawLabel(ctx,'TIME HELD   0',330,25);
         if(NL.guideFigure?.naturalWidth){
             ctx.drawImage(NL.guideFigure,360,63,43,73);
             ctx.save();ctx.filter='brightness(.16)';
             ctx.drawImage(NL.guideFigure,200+94*(reducedMotion?1:NL.smooth(progress)),63,43,73);ctx.restore();
         }
-        ctx.font='26px Georgia';ctx.fillText(ready?'4':'3',381,58);
-        if(ready){ctx.font='18px Arial';ctx.fillText('+1',413,64);}
-        ctx.font='17px Arial';ctx.fillText(ready?'One new meeting':t<1.2?'Approach':'Hold SPACE',330,179);
+        ctx.font='26px Georgia';NL.drawLabel(ctx,ready?'4':'3',381,58);
+        if(ready){ctx.font='18px Arial';NL.drawLabel(ctx,'+1',413,64);}
+        ctx.font='17px Arial';NL.drawLabel(ctx,ready?'One new meeting':t<1.2?'Approach':'Hold SPACE',330,179);
     }
     Object.assign(NL, { drawCreateLesson, drawMeetingLesson, QuoteScene, gameplayDemoFrame, drawGameplayDemo });
 })();

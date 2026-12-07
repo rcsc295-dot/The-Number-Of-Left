@@ -153,6 +153,10 @@
                 NL.queueContextHint(this, NL.isBloodRelative(this.selected.data) ? 'family' : 'approach');
             }
             NL.updateSixSevenDiscovery(this, 0);
+            if (this.sixSevenProgress.pending) {
+                input.clear();
+                return;
+            }
             // Resolve every queued edge against one target. A final action cannot spill to a neighbour.
             for (const action of input.actions) {
                 ({ take: NL.takeEncounter, give: NL.giveEncounter })[action](
@@ -160,7 +164,7 @@
                     this.selected
                 );
             }
-            if (this.endingTriggered) {
+            if (this.endingTriggered || this.sixSevenProgress.pending) {
                 return;
             }
             if (this.selected?.data.kind === 'letter') NL.familyDiscovery(this,this.selected.data);

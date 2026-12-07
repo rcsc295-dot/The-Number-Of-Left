@@ -120,6 +120,9 @@
                 this.scene !== 'achievements' && this.panel!=='journal';
             this.ui['title-screen'].hidden = this.scene !== 'title';
             this.ui['quote-screen'].hidden = this.scene !== 'quote';
+            this.ui['open-memory'].hidden=this.scene!=='world' || !!this.world?.endingTriggered ||
+                (!!this.keeperStory && !['assistance','rebellion','restored'].includes(this.keeperStory.phase));
+            if(this.panel==='memory')NL.renderMemory(this);
             this.ui['first-meeting'].hidden=this.scene!=='first-meeting';
             this.ui['demo-controls'].hidden =
                 this.scene !== 'demo' || this.frozen || !!this.panel;
@@ -138,6 +141,7 @@
                 'instructions',
                 'battle-instructions',
                 'create-guide',
+                'memory',
                 'relationships',
                 'credits'
             ]) {
