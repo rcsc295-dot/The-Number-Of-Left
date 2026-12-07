@@ -145,8 +145,8 @@
                 <blockquote id="quote-text"></blockquote>
                 <p id="quote-author"></p>
                 <p id="quote-source"></p>
-                <button class="small-button cinematic-next" id="quote-skip">
-                    Continue ▾
+                <button class="small-button cinematic-next click-cue" id="quote-skip" data-ready="true">
+                    <span class="click-cue-label">Click to continue</span><span aria-hidden="true">▾</span>
                 </button>
             </div>
         </section>
@@ -185,7 +185,6 @@
             class="overlay"
             hidden
             role="dialog"
-            aria-modal="true"
             aria-labelledby="pause-title"
         >
             <div>
@@ -227,6 +226,7 @@
               <p id="restored-rule" hidden><kbd>Space</kbd><strong>Create</strong> Hold for two seconds beside someone to create one meeting. <button id="review-create" class="small-button">View example</button></p>
             </div>
             <button class="primary guide-finish" id="instructions-finish">Enter the world</button>
+            <button type="button" class="small-button preview-exit" data-exit-preview hidden>Exit preview</button>
         </dialog>
         <dialog id="create-guide-panel" class="field-guide" hidden aria-labelledby="create-guide-title">
             <h2 tabindex="-1" id="create-guide-title">NEW ABILITY: CREATE</h2>
@@ -236,6 +236,7 @@
             <p class="create-action"><kbd>SPACE</kbd> Approach someone and use SPACE to create another encounter.</p>
             <p class="create-rules">Hold for two seconds. Each person can gain one free meeting per playthrough. TIME HELD stays the same. To raise six to seven, use Give.</p>
             <button id="create-guide-finish" class="primary guide-finish">Continue ▾</button>
+            <button type="button" class="small-button preview-exit" data-exit-preview hidden>Exit preview</button>
         </dialog>
         <dialog id="battle-instructions-panel" class="field-guide" hidden aria-labelledby="battle-instructions-title">
             <h2 id="battle-instructions-title">Facing the Keeper</h2>
@@ -250,6 +251,7 @@
               <p><img class="rule-icon" src="assets/SVG/characters/person.svg" alt=""><strong>Touch a companion</strong> They join automatically, use their ability, and restore 25% of your maximum health over five seconds.</p>
               <p><strong>Watch both bars</strong> <span class="meter-sample boss" aria-hidden="true"></span> Keeper’s CONTROL is above. <span class="meter-sample" aria-hidden="true"></span> Your CONNECTION is below. <img class="rule-icon" src="assets/SVG/ui/protection-pulse.svg" alt=""> A FAMILY shield absorbs a hit before you lose health.</p></div>
             <button class="primary guide-finish" id="battle-instructions-finish">Start battle</button>
+            <button type="button" class="small-button preview-exit" data-exit-preview hidden>Exit preview</button>
         </dialog>
         <aside
             id="relationships-panel"
@@ -355,8 +357,8 @@
                     <p id="selected-info">No selected character.</p>
                 </div>
                 <div id="control-sections"></div>
-                <p id="control-status" role="status" aria-live="polite"></p>
             </div>
+            <p id="control-status" role="status" aria-live="polite"></p>
         </aside>
         <aside
             id="credits-panel"
@@ -484,10 +486,20 @@
             <button id="context-close" aria-label="Dismiss hint">×</button>
         </aside>
         <span id="keeper-transfer" hidden></span>
+        <template id="dialogue-click-icon">
+            <svg class="click-cue-icon" viewBox="0 0 24 30" aria-hidden="true" focusable="false">
+                <path class="click-cue-left" d="M6 15v-2a6 6 0 0 1 6-6v8z" fill="currentColor"/>
+                <g fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round">
+                    <rect x="6" y="7" width="12" height="20" rx="6"/>
+                    <path d="M12 7v8M6 15h12"/>
+                    <path class="click-cue-rays" d="m5 7-2-2m6 0L8 2m5 2 1-2"/>
+                </g>
+            </svg>
+        </template>
         <section id="dialogue-panel" hidden aria-labelledby="dialogue-speaker">
             <canvas id="dialogue-portrait" width="96" height="110" aria-hidden="true"></canvas>
             <div><strong id="dialogue-speaker"></strong><p id="dialogue-line"></p></div>
-            <button id="dialogue-next"></button>
+            <button id="dialogue-next" class="click-cue"><span class="click-cue-label"></span><span aria-hidden="true">▾</span></button>
         </section>
         <img id="memory-keeper" alt="The Keeper" hidden>
         <div id="keeper-caption" hidden><strong id="keeper-heading"></strong><p id="keeper-line"></p></div>
@@ -512,6 +524,7 @@
             <p id="connection-effect"></p>
             <p class="healing-note">Restores 25% health over 5 seconds.</p>
             <button class="read-next" id="connection-next" aria-label="Continue battle">Continue ▾</button>
+            <button type="button" class="small-button preview-exit" data-exit-preview hidden>Exit preview</button>
         </dialog>
         <section id="battle-loss" role="dialog" aria-labelledby="battle-loss-title" hidden>
             <h2 id="battle-loss-title" tabindex="-1">CONNECTION LOST</h2>
@@ -522,8 +535,8 @@
             <h2 id="closure-title">Now, this world is yours.</h2>
             <p>Choose who walks beside you.</p><p>Keep those you love, forever.</p>
             <p>No one can control your fate or tear you apart again.</p>
-            <button id="enter-your-world" class="primary cinematic-next" hidden>ENTER YOUR WORLD</button>
-        </section><button id="keeper-continue" class="cinematic-next" hidden>Continue ▾</button></div>
+            <button id="enter-your-world" class="primary cinematic-next click-cue" data-ready="true" hidden><span class="click-cue-label">ENTER YOUR WORLD</span></button>
+        </section><button id="keeper-continue" class="cinematic-next click-cue" hidden><span class="click-cue-label">Click to continue</span><span aria-hidden="true">▾</span></button></div>
         <div id="cycle-veil" hidden aria-hidden="true"></div>
         <section id="universe-caption" hidden aria-labelledby="universe-title">
             <h2 id="universe-title">I Am the Universe</h2>

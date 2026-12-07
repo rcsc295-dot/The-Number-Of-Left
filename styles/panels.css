@@ -1,7 +1,7 @@
 /* Existing developer remote and live panels. */
 #control {
     position: fixed;
-    z-index: 50;
+    z-index: 105;
     right: 28px;
     top: 28px;
     border: 1px solid #31524770;
@@ -125,10 +125,10 @@
     white-space: pre-line;
 }
 #control-status {
-    position: sticky;
-    bottom: -24px;
-    margin: 0 -24px -24px;
-    padding: 16px 24px;
+    flex: none;
+    margin: 0;
+    padding: 8px 12px;
+    overflow-wrap: anywhere;
     border-top: 1px solid var(--line);
     background: #2b483d;
     font: 11px/1.6 Arial;
@@ -202,13 +202,41 @@ body:has(#instructions-panel:not([hidden]), #credits-panel:not([hidden]))
     opacity: 0.15;
 }
 
-/* Recovered direct testing controls in a compact, bounded remote. */
-#control-panel {
-    inset: 82px 16px auto auto;
-    width: min(280px, calc(100vw - 32px));
-    max-height: min(460px, calc(100dvh - 100px));
-    padding: 12px;
+#control-panel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    inset: 76px 12px auto auto;
+    width: min(352px, calc(100% - 24px));
+    max-height: min(640px, calc(100dvh - 88px));
+    padding: 0;
+    overflow: hidden;
+}
+#control-panel #developer-controls {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 10px 12px;
+    overflow: auto;
     overscroll-behavior: contain;
+    scroll-padding-block: 8px;
+}
+#control-panel .panel-head {
+    flex: none;
+    gap: 10px;
+    padding: 10px 12px 4px;
+}
+#control-panel select, #control-panel input, #control-panel button {
+    min-width: 0;
+    max-width: 100%;
+}
+#control-panel button, #control-panel legend, #control-panel output {
+    overflow-wrap: anywhere;
+}
+@media (max-height: 500px) {
+    #control-panel:not([hidden]) {
+        top: 60px;
+        max-height: calc(100dvh - 68px);
+    }
 }
 #control-panel h2 {
     font-size: 20px;
@@ -218,6 +246,7 @@ body:has(#instructions-panel:not([hidden]), #credits-panel:not([hidden]))
     padding: 4px 0;
 }
 #control-panel .control-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     padding-top: 8px;
 }
@@ -236,12 +265,6 @@ body:has(#instructions-panel:not([hidden]), #credits-panel:not([hidden]))
 #control-panel #selected-info {
     margin: 8px 0;
 }
-#control-panel #control-status {
-    bottom: -12px;
-    margin: 0 -12px -12px;
-    padding: 8px 12px;
-}
-
 .control-endings h3 {
     font:
         400 11px Arial,
@@ -251,14 +274,6 @@ body:has(#instructions-panel:not([hidden]), #credits-panel:not([hidden]))
 }
 .control-endings {
     padding-bottom: 12px;
-}
-#control-panel .panel-head {
-    position: sticky;
-    top: -12px;
-    background: #315247;
-    z-index: 1;
-    padding-top: 12px;
-    margin-top: -12px;
 }
 #relationships-panel .panel-head {
     position: sticky;

@@ -189,11 +189,40 @@ body.prologue #stage {transform:translateY(-8dvh)}
 
 #dialogue-panel {position:fixed;z-index:22;left:50%;bottom:2vh;transform:translateX(-50%);width:min(94vw,960px);box-sizing:border-box;display:grid;grid-template-columns:clamp(52px,7vw,92px) 1fr;gap:1rem;padding:clamp(12px,2vh,22px) clamp(14px,2vw,30px);padding-bottom:2.3rem;border-radius:12px;background:#1d3027;color:#f5f2e7;text-align:left;box-shadow:0 2px 14px #18251c24}
 #dialogue-panel[hidden]{display:none}
+#dialogue-panel, #keeper-night:has(#keeper-continue:not([hidden])) {cursor:pointer}
 #dialogue-portrait{width:100%;height:clamp(54px,10vh,92px);align-self:center;object-fit:contain}
 #dialogue-panel>div{border-left:1px solid #758b76;padding-left:1rem}
 #dialogue-speaker{color:var(--voice);font:600 .83rem system-ui;letter-spacing:.08em;text-transform:uppercase}
 #dialogue-line{margin:.4rem 0;font:normal clamp(16px,1.65vw,22px)/1.45 Georgia,serif;min-height:2.8em}
 #dialogue-next{position:absolute;right:1.2rem;bottom:.4rem;color:#f2f0e5;background:none;border:0;cursor:pointer;padding:.25rem .6rem}
+button.click-cue:is(#dialogue-next, .cinematic-next) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .42em;
+    white-space: nowrap;
+}
+.click-cue-icon {
+    display: block;
+    width: 1.3em;
+    height: 1.65em;
+    flex: none;
+    pointer-events: none;
+}
+.click-cue-left {opacity:.3}
+.click-cue-rays {opacity:0}
+.click-cue[data-ready="true"] .click-cue-left {opacity:.52}
+.click-cue[data-ready="true"] .click-cue-rays {opacity:.56}
+@media (prefers-reduced-motion: no-preference) {
+    .click-cue[data-ready="true"] :is(.click-cue-left, .click-cue-rays) {
+        animation: dialogue-click-pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes dialogue-click-pulse {
+        0%, 100% {opacity:.44}
+        28% {opacity:.94}
+        55% {opacity:.44}
+    }
+}
 body:not(.prologue):has(#dialogue-panel:not([hidden])) #stage{transform:translateY(-10vh)}
 #language-switch {
     position:absolute;

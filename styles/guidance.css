@@ -140,6 +140,13 @@ body:has(#context-hint:not([hidden])) #footer-note {
         font-size: 20px;
     }
 }
+@media (max-width: 420px) {
+    #game-header { padding-inline: 8px 118px; }
+    #game-header .tools { gap: 5px; }
+    #game-header .tools button { letter-spacing: .06em; }
+    #game-header .tools .icon-button { width: 27px; height: 27px; }
+    #control { right: 8px; width: 104px; padding-inline: 6px; letter-spacing: .08em; }
+}
 @media (prefers-reduced-motion: reduce) {
     * {
         transition: none !important;
@@ -223,7 +230,7 @@ button:disabled {
 #story-console { display:grid; gap:.55rem; margin:.75rem 0; padding:.75rem; border:1px solid currentColor; }
 #story-console .primary {width:100%; color:#203e34; background:#eeeada; border-color:#eeeada}
 #story-console .primary:hover {background:#fffaf0}
-#story-console label {display:flex; align-items:center; gap:.5rem}
+#story-console label {display:flex; flex-wrap:wrap; align-items:center; min-width:0; gap:.5rem}
 #story-console input[type=number] {width:4rem}
 #story-console button:not(.primary) {border:1px solid currentColor; padding:.35rem}
 #story-transport output {display:block; margin:.5rem 0}
@@ -233,11 +240,7 @@ button:disabled {
 #keeper-night {position:fixed; inset:0; z-index:15; background:#000;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 #keeper-night blockquote {max-width:24em;margin:1.5rem;font:clamp(20px,3vw,32px)/1.55 Georgia,serif}
 @media (min-width: 720px) {
-    #control-panel:not([hidden]) ~ #keeper-night {padding-right:300px}
-}
-@media (max-width: 719px) {
-    body:has(#keeper-night:not([hidden])) #control-panel {inset:auto 12px 8px auto; max-height:32dvh}
-    #control-panel:not([hidden]) ~ #keeper-night {padding-bottom:34dvh}
+    #control-panel:not([hidden]) ~ #keeper-night {padding-right:min(376px,48vw)}
 }
 #keeper-continue {color:white;border:1px solid white;margin:1rem;padding:.5rem 1.5rem}
 
@@ -277,7 +280,7 @@ button:disabled {
 #story-console fieldset {min-width:0;border:1px solid #eeeada66;padding:.65rem;display:grid;gap:.5rem}
 #story-console legend {letter-spacing:.06em}
 #story-console select {max-width:100%;min-width:0}
-#battle-tools {display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+#battle-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
 #battle-tools output,#battle-tools label {grid-column:1/-1}
 .keeper-fight #game-footer,.keeper-fight #wordmark,.keeper-fight #relationships,.keeper-fight #help {visibility:hidden}
 html:has(body.keeper-fight),body.keeper-fight {height:100%;overflow:hidden}
@@ -337,3 +340,5 @@ body.keeper-fight #stage {position:fixed;inset:0;height:100dvh;touch-action:none
 
 #battle-loss-title:focus {outline:none}
 body:has(#battle-loss:not([hidden])) .combat-keys {visibility:hidden}
+
+.preview-exit {display:block;margin:.5rem auto 0;padding:.4rem .7rem;border:1px solid currentColor}

@@ -22,9 +22,21 @@
             this.collectionEncounter = battleSettings?.collectionEncounter;
             this.saved={world:game.world,scene:game.scene,panel:game.panel,paused:game.paused,
                 endKind:game.endKind,ending:game.ending,endingReturnElapsed:game.endingReturnElapsed,
-                meetingScene:game.meetingScene};
+                meetingScene:game.meetingScene,quote:game.quote,demo:game.demo,
+                guideReturn:game.guideReturn,createReturn:game.createReturn,
+                instructionDemoTime:game.instructionDemoTime,
+                discoveryQueue:game.discoveryQueue,discoveryTime:game.discoveryTime};
             this.world=mode==='normal'?game.world:new NL.World(game.c);
-            if(mode!=='normal'){
+            if(this.preview){
+                const toast=game.ui['discovery-toast'];
+                this.savedToast={markup:toast.innerHTML,hidden:toast.hidden,preview:toast.dataset.preview};
+                this.savedControls={
+                    selectedId:game.dev.selectedId,message:game.dev.message,
+                    held:game.ui['dev-held'].value,total:game.ui['dev-total'].value
+                };
+                game.discoveryQueue=[];
+                game.discoveryTime=0;
+                toast.hidden=true;
                 this.world.developmentUsed=true;
                 if(battleSettings){
                     this.startPhase=battleSettings.stage;
@@ -35,6 +47,7 @@
             this.cast=this.world.forgottenSix ||= NL.makeMemories(this.world);
             this.enter(phase);
         }
+        get preview(){return this.mode!=='normal';}
         get finalStrike(){return this.phase==='victory' && this.age<1.6;}
         get acceptsInput(){return !(this.phase==='battle' && (this.battle.defeated || this.battle.introduction!==null)) && !this.paused && ['battle','rebellion','assistance','restored'].includes(this.phase) && !this.automatic;}
         enter(phase) {
@@ -122,11 +135,11 @@
             restored.restoredPalette = restored.c.CYCLE_PALETTES[0];
             restored.socialClock.nextAllowedAt = 6;
             if (restored.completedEndings.has('family')) restored.family.reset();
+            if (genuine || this.preview) NL.enableVisitors(restored);
 
-            if (this.mode === 'normal') {
+            if (!this.preview) {
                 g.keeperStory = null;
                 g.recordDiscovery('recreation');
-                if (genuine) NL.enableVisitors(restored);
             } else {
                 this.world = restored;
                 this.automatic = false;
@@ -141,13 +154,26 @@
             g.showPanel('create-guide');
         }
         exit() {
-            this.game.dialogue.close();
-            this.game.ui['connection-card'].close();
-            Object.assign(this.game,this.saved,{keeperStory:null,informationSignature:null,selectSignature:null});
-            this.game.input.releaseAll();this.game.fit();this.game.syncUI();
+            const g=this.game;
+            g.dialogue.close();
+            g.ui['connection-card'].close();
+            Object.assign(g,this.saved,{keeperStory:null,informationSignature:null,selectSignature:null});
+            if(this.preview){
+                const toast=g.ui['discovery-toast'];
+                toast.innerHTML=this.savedToast.markup;
+                toast.hidden=this.savedToast.hidden;
+                if(this.savedToast.preview===undefined)delete toast.dataset.preview;
+                else toast.dataset.preview=this.savedToast.preview;
+                const {selectedId,message,held,total}=this.savedControls;
+                Object.assign(g.dev,{selectedId,message});
+                g.ui['dev-held'].value=held;
+                g.ui['dev-total'].value=total;
+            }
+            g.input.releaseAll();g.fit();g.syncUI();
+            (g.panel==='control'?g.ui.control:g.paused?g.ui.resume:g.canvas).focus({preventScroll:true});
         }
         continueQuote(){
-            if(this.phase!=='quote' || this.paused || this.game.frozen)return;
+            if(this.phase!=='quote' || this.paused || this.game.frozen || this.game.panel)return;
             const reveal=NL.t(this.game.c.KEEPER_STORY.QUOTATION).length/22;
             if(this.age<reveal)this.age=reveal;
             else this.enter('quote-fade');
@@ -324,8 +350,8 @@
     function renderKeeperStory(g){
         const s=g.keeperStory,w=g.world,u=g.ui,p=s?.phase;
         const ordinary=!s || ['assistance','rebellion','restored'].includes(p);
-        const demo=!!s && s.mode!=='normal';
-        const sceneKey=[g.scene,p,demo,s?.paused,s?.battle?.defeated,!!w?.endingTriggered,!!w?.sixSevenProgress.pending].join('|');
+        const demo=!!s?.preview;
+        const sceneKey=[g.scene,p,demo,s?.automatic,s?.paused,g.paused,s?.battle?.defeated,g.controlActionsAvailable].join('|');
         const changed=g.keeperSceneKey!==sceneKey;
         g.keeperSceneKey=sceneKey;
         document.body.classList.toggle('story-demo',demo);
@@ -333,16 +359,18 @@
         const broadcast=['wrath','punishment','battle','transform'].includes(p) || !!s?.finalStrike;
         const night=['credits','interrupt','revelation','victory','expand','refusal','recreation','quote','quote-fade','closure'].includes(p);
         document.body.classList.toggle('keeper-blackout',night);
-        u['control-sections'].inert=!!s;
         u['story-transport'].hidden=!demo;
         if(changed){
             for(const b of u['story-console'].querySelectorAll('[data-story="play"],[data-story="preview"],[data-story="battle"]'))
-                b.disabled=!demo && (!!s || g.scene!=='world' || !!w?.endingTriggered || !!w?.sixSevenProgress.pending);
+                b.disabled=!g.controlActionsAvailable;
+            for(const button of u['control-panel'].querySelectorAll('#control-sections button[data-dev], [data-collection="spawn"]'))
+                button.disabled=!g.controlActionsAvailable;
+            for(const button of document.querySelectorAll('[data-exit-preview]'))button.hidden=!demo;
             u['battle-tools'].hidden=!(demo && !s.automatic && p==='battle');
-            for(const button of u['battle-tools'].querySelectorAll('button'))
-                button.disabled=!!s?.battle?.defeated;
-            u['story-console'].querySelector('[data-story="pause"]').disabled=!!s?.paused;
-            u['story-console'].querySelector('[data-story="resume"]').disabled=!s?.paused;
+            for(const control of u['battle-tools'].querySelectorAll('button,input,select'))
+                control.disabled=!!s?.battle?.defeated;
+            u['story-console'].querySelector('[data-story="pause"]').disabled=!!s?.paused || g.paused;
+            u['story-console'].querySelector('[data-story="resume"]').disabled=!s?.paused && !g.paused;
         }
         const lost=p==='battle' && s.battle.defeated;
         const showLoss=lost && !g.frozen && !s.paused;
@@ -468,6 +496,7 @@
             u['keeper-words'].textContent=fading?text:text.slice(0,Math.floor(s.age*22));
             u['keeper-credit'].hidden=!text||(!fading && s.age<text.length/22);
             u['keeper-continue'].hidden=p!=='quote';
+            if(p==='quote')NL.setClickCue(u['keeper-continue'],s.age>=text.length/22);
         }
         const meter=u['anger-meter'],r=w?.rebellion;
         meter.hidden=!ordinary||!r?.unlocked||w.keeperReleased||g.scene!=='world';

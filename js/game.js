@@ -73,6 +73,11 @@
             return this.keeperStory?.phase === 'battle' ? 'combat' : 'world';
         }
 
+        get controlActionsAvailable() {
+            return !!this.keeperStory?.preview || (!!this.world && !this.keeperStory && this.scene==='world' &&
+                !this.world.endingTriggered && !this.world.sixSevenProgress.pending);
+        }
+
         get playing() {
             return (
                 (!this.keeperStory || this.keeperStory.acceptsInput) &&
@@ -410,8 +415,9 @@
         }
 
         showPanel(name) {
+            if(this.panel===name){this.closePanel();return;}
             if(name==='create-guide'){
-                if(!this.world?.keeperReleased || this.panel===name)return;
+                if(!this.world?.keeperReleased)return;
                 this.createReturn=this.panel;
                 this.instructionDemoTime=0;
             }
@@ -419,7 +425,7 @@
             this.input.releaseAll();
             this.stopClickMovement();
             if(this.keeperStory?.phase==='battle')this.keeperStory.battle.destination=null;
-            this.panel = this.panel === name ? null : name;
+            this.panel = name;
             if(this.panel==='instructions'){
                 this.instructionDemoTime=0;
                 this.ui['instructions-finish'].textContent=this.scene==='world-guide'||this.keeperStory?.phase==='assistance'?'Enter the world':'Back';
@@ -428,13 +434,17 @@
                 this.ui['battle-instructions-finish'].textContent=this.keeperStory?.phase==='battle'?
                     (this.keeperStory.briefed?'Resume battle':'Start battle'):'Back';
             this.syncUI();
-            if (this.panel) {
-                const focusTarget = this.panel === 'create-guide' ? this.ui['create-guide-title'] :
-                    this.ui[`${this.panel}-panel`].querySelector('button');
-                focusTarget.focus();
-            } else {
-                this.canvas.focus();
-            }
+            const focusTarget = this.panel === 'create-guide' ? this.ui['create-guide-title'] :
+                this.ui[`${this.panel}-panel`].querySelector('button');
+            focusTarget.focus({preventScroll:true});
+        }
+
+        closePanel() {
+            this.panel=null;
+            this.input.releaseAll();
+            this.syncUI();
+            const target=this.paused ? this.ui.resume : this.dialogue.line ? this.ui['dialogue-next'] : this.canvas;
+            target.focus({preventScroll:true});
         }
 
         update(dt) {

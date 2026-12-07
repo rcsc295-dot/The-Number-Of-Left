@@ -59,8 +59,17 @@
 
         bind() {
             NL.bindInformationPanel(this);
+            const exitPreview=()=>{
+                if(!this.keeperStory?.preview)return false;
+                this.keeperStory.exit();
+                return true;
+            };
+            for(const button of document.querySelectorAll('[data-exit-preview]'))button.onclick=exitPreview;
             this.ui['review-create'].onclick=()=>this.showPanel('create-guide');
-            this.ui['create-guide-panel'].oncancel=e=>e.preventDefault();
+            this.ui['create-guide-panel'].oncancel=e=>{
+                e.preventDefault();
+                exitPreview();
+            };
             this.ui['create-guide-finish'].onclick=()=>{
                 this.panel=this.createReturn || null;
                 this.createReturn=null;
@@ -85,6 +94,7 @@
                 this.ui[name+'-finish'].onclick=finish;
                 this.ui[name+'-panel'].oncancel=e=>{
                     e.preventDefault();
+                    if(exitPreview())return;
                     if(this.scene!=='world-guide' && !(this.keeperStory?.phase==='battle'&&!this.keeperStory.briefed))finish();
                 };
             }
@@ -152,27 +162,29 @@
                 const action = event.target.closest('[data-story]')?.dataset.story;
                 if (!action) return;
                 const story = this.keeperStory;
-                if (action==='restore' && story?.mode!=='normal') {story?.exit();return;}
+                if (action==='restore') {exitPreview();return;}
                 if (['pause','resume'].includes(action)) {
-                    if(!story || story.mode==='normal')return;
-                    story.paused=action==='pause';this.input.releaseAll();
+                    if(!story?.preview)return;
+                    story.paused=action==='pause';
+                    if(!story.paused)this.paused=false;
+                    this.input.releaseAll();
+                    this.syncUI();
                     return;
                 }
-                if(story?.mode==='normal')return;
+                if(!this.controlActionsAvailable)return;
                 const restart=action==='restart';
+                if(restart && !story?.preview)return;
                 const mode=restart?story.mode:action==='play'?this.ui['story-speed'].value:'interactive';
                 const phase=restart?story.entry:action==='battle'?'battle':action==='play'?'opening':this.ui['story-segment'].value;
-                if(story)story.exit();
-                if(this.scene!=='world' || this.world.endingTriggered || this.world.sixSevenProgress.pending)return;
+                exitPreview();
+                if(!this.controlActionsAvailable)return;
                 const settings=phase==='battle'?{
                     stage:Number(this.ui['story-jump'].value),
                     rewards:[...this.ui['battle-settings'].querySelectorAll('[data-reward]:checked')].map(box=>box.dataset.reward)
                 }:null;
                 new NL.KeeperStory(this,mode,phase,settings);
 
-                if(mode==='interactive'){
-                    if(!['battle-instructions','create-guide'].includes(this.panel)){this.panel=null;this.syncUI();this.canvas.focus();}
-                }
+                if(this.panel==='control')this.closePanel();
             };
             this.ui['battle-loss'].onclick=event=>{
                 const button=event.target.closest('button'), story=this.keeperStory;
@@ -195,8 +207,15 @@
                     this.startQuote();
                 }
             };
-            this.ui['keeper-continue'].onclick = () => this.keeperStory?.continueQuote();
-            this.ui['connection-card'].oncancel = event => event.preventDefault();
+            this.ui['keeper-night'].addEventListener('click', event => {
+                if(event.button!==0 || this.keeperStory?.phase!=='quote')return;
+                event.stopPropagation();
+                this.keeperStory.continueQuote();
+            });
+            this.ui['connection-card'].oncancel = event => {
+                event.preventDefault();
+                exitPreview();
+            };
             this.ui['connection-next'].onclick = () => this.keeperStory?.battle?.advanceIntroduction();
 
             this.ui['enter-your-world'].onclick = () => {
@@ -250,12 +269,7 @@
             for (const button of document.querySelectorAll(
                 '[data-close-panel]'
             )) {
-                button.onclick = () => {
-                    if (this.panel !== 'control') this.input.releaseAll();
-                    this.panel = null;
-                    this.syncUI();
-                    (this.paused ? this.ui.resume : this.canvas).focus();
-                };
+                button.onclick = () => this.closePanel();
             }
             this.ui['leave-test-world'].onclick = () => this.dev.restoreWorld();
             this.ui['control-sections'].addEventListener('click', (e) => {
@@ -360,10 +374,7 @@
             }
             if (e.code === 'Escape') {
                 if (this.panel) {
-                    if (this.panel !== 'control') this.input.releaseAll();
-                    this.panel = null;
-                    this.syncUI();
-                    (this.paused ? this.ui.resume : this.canvas).focus();
+                    this.closePanel();
                 } else {
                     this.setPaused(!this.paused);
                 }
@@ -376,18 +387,16 @@
                 : this.ui['pause-screen'];
             const items = [
                 ...panel.querySelectorAll('button,a,input,select,summary')
-            ].filter((el) => el.getClientRects().length && !el.disabled);
-            if (!this.ui.control.hidden) {
-                items.push(this.ui.control);
-            }
-            if (!this.ui.pause.hidden && !this.ui['game-header'].hidden) {
-                items.push(this.ui.pause);
-            }
-            const index = items.indexOf(document.activeElement);
+            ];
+            items.push(this.ui.control,this.ui.pause);
+            const available=items.filter(el=>el.getClientRects().length && !el.disabled &&
+                getComputedStyle(el).visibility==='visible');
+            if(!available.length)return;
+            const index=available.indexOf(document.activeElement);
             e.preventDefault();
-            items[
-                (index + (e.shiftKey ? -1 : 1) + items.length) % items.length
-            ].focus();
+            const offset=e.shiftKey?-1:1;
+            const next=index<0?(e.shiftKey?available.length-1:0):(index+offset+available.length)%available.length;
+            available[next].focus();
         }
     });
 })();

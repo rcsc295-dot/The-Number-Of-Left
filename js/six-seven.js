@@ -194,7 +194,7 @@
         updateSixSevenDiscovery,
         prepareSixSevenForTesting,
         displayedEncounters,
-        visibleOrdinaryPerson, visibleWorldFigure,
+        eligibleOrdinaryPerson, visibleOrdinaryPerson, visibleWorldFigure,
         checkSixSevenEnding,
         updateSixSevenEnding,
         drawSixSevenEnding

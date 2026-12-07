@@ -66,6 +66,12 @@
             }
             world.population.push(d);
             const v = world.views.get(d.id);
+            // A test action can interact with its subject immediately.
+            if(v.state==='entering'){
+                v.x=v.tx;
+                v.y=v.ty;
+                v.state='present';
+            }
             NL.keepInEnvironment(world, v);
             v.pauseLeft = 0;
             world.randomTarget(v);
@@ -122,11 +128,15 @@
         restoreWorld() {
             const g = this.game;
             if (!this.original) return;
+            g.dialogue.close();
+            g.ui['connection-card'].close();
             g.discoveryQueue=g.discoveryQueue.filter(d=>!d.preview);
             if(g.ui['discovery-toast'].dataset.preview==='true'){g.discoveryTime=0;g.ui['discovery-toast'].hidden=true;}
             g.world = this.original;
             this.original = null;
             g.ending = g.endKind = null;
+            g.quote = g.demo = g.meetingScene = null;
+            g.guideReturn = g.createReturn = null;
             g.scene = 'world';
             g.input.releaseAll();
             g.informationSignature = g.selectSignature = null;
@@ -157,10 +167,15 @@
             try {
                 const g = this.game;
                 if (action === 'restore-world') { this.restoreWorld(); return; }
-                if (g.scene !== 'world' || g.keeperStory || g.world.endingTriggered || g.world.sixSevenProgress.pending)
+                if (!g.controlActionsAvailable)
                     throw new RangeError('Finish the active scene first.');
                 const input = action === 'held-set' ? this.numericInput('dev-held') :
                     action === 'collection-set' ? this.numericInput('dev-total') : null;
+                if (g.keeperStory?.preview) g.keeperStory.exit();
+                if (action === 'collection-spawn' && NL.visitorTypes.has(g.ui['collection-type'].value)) {
+                    new NL.KeeperStory(g,'interactive','restored');
+                    return;
+                }
                 if (!this.original) {
                     const preview = new NL.World(g.c);
                     this.original = g.world;
@@ -204,18 +219,20 @@
                 } else if (['discover-six','seven-reminder','create-seven'].includes(action)) {
                     if (w.completedEndings.has('six-seven')) throw new RangeError('Choose Meet Six to rehearse again.');
                     if (!w.sixSevenProgress.sixId) {
-                        const person=[...w.views.values()].find(v=>v.state==='present' && NL.visibleOrdinaryPerson(w,v));
-                        if (!person) throw new RangeError('There is no visible ordinary person. Close any covering panel.');
+                        const person=[...w.views.values()].find(NL.eligibleOrdinaryPerson);
+                        if (!person) throw new RangeError('No eligible person is available in this test world.');
                         person.data.encountersLeft=6;
                         person.pauseLeft=25;
                         person.visitLeft=Math.max(person.visitLeft,30);
                         NL.alignOpportunities(w,person.data);
                         NL.updateSixSevenDiscovery(w,0);
                     }
+                    if (action==='discover-six') NL.queueContextHint(w,'six');
                     if (action==='seven-reminder') {
                         if(w.hints.current==='six') w.hints.current=null;
                         w.hints.sevenReminderAt=w.time;
                         NL.updateSixSevenDiscovery(w,0);
+                        NL.queueContextHint(w,'seven');
                     }
                     if (action==='create-seven') {
                         const d=this.spawnStranger(w), v=w.views.get(d.id);

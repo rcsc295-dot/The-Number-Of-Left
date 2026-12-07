@@ -93,7 +93,11 @@
     }
     function show(g){
         const toast=g.ui['visitor-toast'],w=g.world,s=w?.visitors;
-        if(!s || g.scene!=='world'||g.keeperStory||g.panel||g.paused){toast.hidden=true;return;}
+        const story=g.keeperStory;
+        if(!s || g.scene!=='world' || (story && (story.phase!=='restored' || story.paused)) || g.panel || g.paused){
+            toast.hidden=true;
+            return;
+        }
         if(w.time>=s.until){
             s.current=s.notices.shift();
             if(s.current){

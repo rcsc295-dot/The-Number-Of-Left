@@ -1,16 +1,32 @@
 // Each reading gate owns its completion callback. Scene clocks resume on dismissal.
 (function (NL) {
     'use strict';
+    function setClickCue(button, ready) {
+        const state = String(ready);
+        if (button.dataset.ready !== state) button.dataset.ready = state;
+        const label = button.querySelector('.click-cue-label');
+        const text = NL.t(ready ? 'Click to continue' : 'Click to reveal text');
+        if (label.textContent !== text) label.textContent = text;
+    }
+
     class Dialogue {
         constructor(game) {
             this.game = game;
             this.panel = game.ui['dialogue-panel'];
-            this.panel.querySelector('button').onclick = () => this.advance();
+            this.next = game.ui['dialogue-next'];
+            const icon = game.ui['dialogue-click-icon'];
+            for (const button of document.querySelectorAll('button.click-cue'))
+                button.prepend(icon.content.cloneNode(true));
+            this.panel.addEventListener('click', event => {
+                if (event.button !== 0) return;
+                event.stopPropagation();
+                this.advance();
+            });
         }
         open({name='Narrator', colour='#e2e5cb', portrait, words, done}) {
             this.line = {name, colour, portrait, words, done};
             this.fraction = 0;
-            if (this.game.panel === 'control') {
+            if (this.game.panel === 'control' && !this.game.keeperStory?.preview) {
                 this.game.panel = null;
                 this.game.syncUI();
             }
@@ -18,7 +34,7 @@
             this.game.input.releaseAll();
             this.panel.hidden = false;
             this.panel.style.setProperty('--voice', colour);
-            this.panel.querySelector('button').focus({preventScroll:true});
+            if (!this.game.panel) this.next.focus({preventScroll:true});
             const canvas=this.game.ui['dialogue-portrait'];
             const ctx=canvas.getContext('2d');
             ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -44,7 +60,7 @@
             const letters=Array.from(NL.t(words));
             u['dialogue-speaker'].textContent=NL.t(name);
             u['dialogue-line'].textContent=letters.slice(0,Math.floor(this.fraction*letters.length)).join('');
-            u['dialogue-next'].textContent=NL.t(this.fraction<1?'Show line':'Continue')+' ▾';
+            setClickCue(this.next, this.fraction >= 1);
         }
         tick(dt){
             if(this.fraction>=1)return;
@@ -55,11 +71,12 @@
             if(!this.line || this.game.panel || this.game.paused || this.game.keeperStory?.paused)return;
             if(this.fraction<1){this.fraction=1;this.render();return;}
             const done=this.line.done;
-            this.close();this.game.canvas.focus();done?.();
+            this.close();this.game.canvas.focus({preventScroll:true});done?.();
         }
         close(){this.line=null;this.panel.hidden=true;this.game.input.releaseAll();}
     }
     NL.Dialogue=Dialogue;
+    NL.setClickCue=setClickCue;
 })(globalThis.NumberLeft);
 
 (function(NL){

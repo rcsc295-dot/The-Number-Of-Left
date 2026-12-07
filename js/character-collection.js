@@ -102,6 +102,7 @@
                 if(!action)return;
                 const id=select.value;
                 if(action==='spawn'){g.dev.run('collection-spawn');return;}
+                if(g.keeperStory?.preview)g.keeperStory.exit();
                 if(action==='reset'){
                     if(!confirm(NL.t('Reset all Character Collection discoveries?')))return;
                     this.found.clear();this.toastTime=0;this.save();
@@ -112,7 +113,6 @@
         }
         spawn(dev,w,id) {
             const e=this.types.get(id);
-            if(NL.visitorTypes.has(id))throw new RangeError('This visitor enters after genuine Re-Creation.');
             if(e.template||id==='ordinary')dev.spawnStranger(w,e.template);
             else if(e.svg||id==='affection')dev.showSpecial(w,e.svg?e.name:null);
             else if(id==='passing'){
