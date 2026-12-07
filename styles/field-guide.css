@@ -149,7 +149,7 @@
 #dialogue-line{margin:.4rem 0;font:normal clamp(16px,1.65vw,22px)/1.45 Georgia,serif;min-height:2.8em}
 #dialogue-next{position:absolute;right:1.2rem;bottom:.4rem;color:#f2f0e5;background:none;border:0;cursor:pointer;padding:.25rem .6rem}
 body:has(#dialogue-panel:not([hidden])) #stage{transform:translateY(-10vh)}
-#language-switch{position:fixed;z-index:18;left:1rem;top:.6rem}
+#language-switch{position:fixed;z-index:110;left:1rem;top:.6rem}
 body:has(#game-header:not([hidden])) #language-switch{top:auto;bottom:.6rem}
 #memory-panel img{height:6rem;filter:sepia(.95) saturate(1.9) brightness(1.45)}
 #memory-portrait{position:relative;width:4rem;display:inline-grid;place-items:center}
@@ -161,7 +161,7 @@ body:has(#dialogue-panel[data-scene="revelation"]:not([hidden])) {background:#09
 #dialogue-skill:not([hidden]){display:inline-block;width:1.45rem;height:1.45rem;margin-right:.45rem;color:var(--voice);vertical-align:middle}
 #dialogue-skill svg{width:100%;height:100%}
 @media(max-width:1050px){
-    body:has(#dialogue-panel:not([hidden])) #language-switch{top:.5rem;bottom:auto;left:.5rem;z-index:36;background:var(--paper)}
+    body:has(#dialogue-panel:not([hidden])) #language-switch{top:.5rem;bottom:auto;left:.5rem;background:var(--paper)}
 }
 
 body.keeper-fight:has(#dialogue-panel:not([hidden])) #player-meter{bottom:calc(var(--dialogue-height, 9rem) + 3vh)}

@@ -19,6 +19,7 @@
         constructor(game,mode,phase=mode==='normal'?'credits':'opening',battleSettings=null) {
             this.game=game;this.mode=mode;this.entry=phase;this.automatic=['standard','quick'].includes(mode);
             this.rate=mode==='quick'?1.8:1;
+            this.collectionEncounter = battleSettings?.collectionEncounter;
             this.saved={world:game.world,scene:game.scene,panel:game.panel,paused:game.paused,
                 endKind:game.endKind,ending:game.ending,endingReturnElapsed:game.endingReturnElapsed};
             this.world=mode==='normal'?game.world:new NL.World(game.c);

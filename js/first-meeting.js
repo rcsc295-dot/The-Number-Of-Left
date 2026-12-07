@@ -43,7 +43,12 @@
         if(!line || line===m.spoken)return;
         m.spoken=line;
         g.dialogue.open({name:keeper?'The Keeper':'Narrator', words:line,
-            portrait:keeper?'assets/SVG/keeper/friendly.svg':null});
+            portrait:keeper?'assets/SVG/keeper/friendly.svg':null,
+            done: keeper ? () => {
+                if (!g.world?.developmentUsed || g.keeperStory?.collectionEncounter === 'keeper')
+                    g.collection.unlock(['keeper'], true);
+            } : undefined
+        });
     }
     function movePlayer(g,m,dt) {
         const x=g.input.x,y=g.input.y,n=Math.hypot(x,y);
@@ -134,7 +139,6 @@
         if(t>=26){
             g.meetingScene=null;g.input.releaseAll();
             if(g.keeperStory){g.keeperStory.enter('assistance');return;}
-            if(!g.world?.developmentUsed)g.collection.unlock(['keeper'],true);
             g.beginWorld(true);
             Object.assign(g.world.player,{x:p.x,y:p.y});
             g.world.openingFade=false;g.world.reunionCueUntil=g.world.time+3.2;

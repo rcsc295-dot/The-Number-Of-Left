@@ -139,7 +139,9 @@
                 dev.selectedId=w.family.letters[index].id;
             } else {
                 const index=w.c.CYCLE_PALETTES.findIndex(p=>'memory-'+p.name.toLowerCase()===id);
-                new NL.KeeperStory(this.game,'interactive',id==='keeper'?'opening':'battle',{stage:Math.max(0,index),rewards:[]});
+                new NL.KeeperStory(this.game, 'interactive', id === 'keeper' ? 'opening' : 'battle', {
+                    stage: Math.max(0,index), rewards: [], collectionEncounter: id
+                });
                 if(id==='keeper'){this.game.panel=null;this.game.syncUI();}
             }
         }

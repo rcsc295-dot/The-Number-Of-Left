@@ -284,9 +284,15 @@
         },
 
         keyDown(e) {
-            if(this.dialogue.line && !this.panel){
-                if(e.target.closest?.('[data-language]'))return;
-                if(e.code==='Enter' || e.code==='Space'){e.preventDefault();if(!e.repeat)this.dialogue.advance();}
+            if(this.dialogue.line && !this.panel && !this.paused){
+                if (e.target.closest?.('[data-language]')) return;
+                if (e.code === 'Enter') {
+                    e.preventDefault();
+                    if (!e.repeat) this.dialogue.advance();
+                } else if (e.code === 'Escape' && this.scene === 'world') {
+                    e.preventDefault();
+                    this.setPaused(true);
+                }
                 return;
             }
             if(this.scene==='first-meeting' && !this.panel && !this.frozen && !document.hidden){

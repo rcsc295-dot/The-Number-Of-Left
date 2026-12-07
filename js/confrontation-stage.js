@@ -124,10 +124,11 @@
             }
             if(introduce){
                 this.introduction=this.stage;
-                this.readTime=0;
                 this.destination=null;
-                const g=this.story.game,u=g.ui,skill=NL.companionSkills[this.stage],palette=g.c.CYCLE_PALETTES[this.stage];
-                g.collection.unlock(['memory-'+palette.name.toLowerCase()],true);
+                const g=this.story.game, skill=NL.companionSkills[this.stage], palette=g.c.CYCLE_PALETTES[this.stage];
+                const type = 'memory-' + palette.name.toLowerCase();
+                if ((this.story.mode === 'normal' && !this.story.world.developmentUsed) ||
+                    this.story.collectionEncounter === type) g.collection.unlock([type], true);
                 g.input.releaseAll();
                 g.dialogue.open({
                     name:palette.name+' · '+NL.memories[this.stage][0],colour:palette.outline,
@@ -210,7 +211,7 @@
             if(this.defeated)return;
             if (!this.joined &&
                 Math.hypot(p.x-this.target.x,p.y-this.target.y)<55) {
-                if(this.recruit(!automatic))return;
+                if(this.recruit(true))return;
             }
             if(this.cooldown<=0 && (automatic || input.actions.includes('pulse') || input.keys.has('Space'))){
                 this.cooldown=this.enhanced?this.config.PULSE_SECONDS:this.config.BASE_PULSE_SECONDS;this.pulse=.42;
