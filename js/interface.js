@@ -119,6 +119,7 @@
             this.ui['achievements-screen'].hidden =
                 this.scene !== 'achievements' && this.panel!=='journal';
             this.ui['title-screen'].hidden = this.scene !== 'title';
+            this.ui['language-switch'].hidden = this.scene !== 'title' || !!this.panel;
             this.ui['quote-screen'].hidden = this.scene !== 'quote';
             this.ui['open-memory'].hidden=this.scene!=='world' || !!this.world?.endingTriggered ||
                 (!!this.keeperStory && !['assistance','rebellion','restored'].includes(this.keeperStory.phase));

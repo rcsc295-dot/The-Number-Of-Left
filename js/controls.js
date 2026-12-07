@@ -198,7 +198,6 @@
                 if(s?.phase==='closure' && !s.paused && !this.frozen && !this.ui['enter-your-world'].hidden)s.enter('restored');
             };
             this.ui['memory-panel'].oncancel=e=>{e.preventDefault();this.showPanel('memory');};
-            this.ui['language-switch'].onclick=()=>NL.switchLanguage(this);
             this.ui.start.onclick = () => this.start();
             this.ui['replay-controls'].onclick = () => { this.instructionDemoTime = 0; };
             this.ui['open-background-story'].onclick = () => {
@@ -285,7 +284,6 @@
 
         keyDown(e) {
             if(this.dialogue.line && !this.panel && !this.paused){
-                if (e.target.closest?.('[data-language]')) return;
                 if (e.code === 'Enter') {
                     e.preventDefault();
                     if (!e.repeat) this.dialogue.advance();
